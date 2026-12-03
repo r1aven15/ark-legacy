@@ -29,3 +29,12 @@ G, G.res.matter=500, totalYields(), myArk(), abandonCity(id), buildBeacon(), sho
 - Юниты: scale 1.32 + спрайт-бейдж с атакой над головой (badgeTex)
 - Фон: светлый градиент в CSS, базовая плоскость 0x7fc4dc
 - Рельеф: точный состав по весам планеты (sort by hh/mm), не пороги
+
+## Визуал v0.3
+- Замки: buildCastle() — части мержатся в 3 меша (stone/roof/dark) через mergeIndexed, S=1.52 город / 1.15 аванпост
+- Лагеря аборигенов: buildCamp() — шатры + тотем
+- Вода: makeCausticsTex() на emissiveMap, offset двигается в render(); пена — RingGeometry по кромке прибрежных тайлов, opacity пульсирует
+- Остров: под всеми тайлами цилиндр (0.99/0.74 радиус, h=1.9) в MAT.island, море-плоскость на y=-2.52
+- Чипы ресурсов: updateTileChips() (HTML, не 3D) только для hills/desert/ice/lava/mountain, camZoom>=1.45, max 12
+- Юниты: scale 1.54/1.62, капюшон у скаута/снайпера, шляпа у колониста, плащ у снайпера
+- Не забывать: buildArkMesh() живёт в конце секции городов

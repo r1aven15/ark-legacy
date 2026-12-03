@@ -48,7 +48,14 @@ function initMaterials() {
       })
     ];
     MAT.rim[k] = new THREE.MeshBasicMaterial({ color: rim });
-    if (k === 'water') waterMats.push(MAT.tile[k][1]);
+    if (k === 'water') {
+      if (!MAT.caustics) MAT.caustics = makeCausticsTex();
+      var wm = MAT.tile[k][1];
+      wm.emissiveMap = MAT.caustics;
+      wm.emissive = new THREE.Color(0x9fe8ff);
+      wm.emissiveIntensity = 0.34;
+      waterMats.push(wm);
+    }
   });
   MAT.tree = new THREE.MeshStandardMaterial({ color: G.planetIdx === 1 ? 0x3f8a80 : (G.planetIdx === 2 ? 0x5a7a34 : 0x3fa83c), roughness: 0.85, flatShading: true });
   windify(MAT.tree, 0.05, 1.4);
@@ -58,8 +65,15 @@ function initMaterials() {
   MAT.rock = new THREE.MeshStandardMaterial({ color: 0x9a94a4, roughness: 1, flatShading: true });
   MAT.gold = new THREE.MeshStandardMaterial({ color: 0xffd24a, emissive: 0x8a5a00, emissiveIntensity: 0.6, roughness: 0.35, metalness: 0.7 });
   MAT.crop = new THREE.MeshStandardMaterial({ color: 0xffd85a, roughness: 0.9, flatShading: true });
+  MAT.castleStone = new THREE.MeshStandardMaterial({ color: 0xf6f2e6, roughness: 0.72, flatShading: true });
+  MAT.castleRoof = new THREE.MeshStandardMaterial({ color: 0xd8402a, roughness: 0.62, emissive: 0x3a0d06, emissiveIntensity: 0.35 });
+  MAT.castleRoofFoe = new THREE.MeshStandardMaterial({ color: 0x8f2f2f, roughness: 0.7, emissive: 0x2a0808, emissiveIntensity: 0.4 });
+  MAT.castleDark = new THREE.MeshStandardMaterial({ color: 0x5a4a42, roughness: 0.9 });
+  MAT.tent = new THREE.MeshStandardMaterial({ color: 0xd8b878, roughness: 0.95, flatShading: true });
+  MAT.island = new THREE.MeshStandardMaterial({ color: 0xead9ae, roughness: 1, flatShading: true });
+  MAT.foam = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false });
   MAT.fogDark = new THREE.MeshBasicMaterial({ color: 0xcfe4f2 });
-  MAT.fogDim = new THREE.MeshBasicMaterial({ color: 0xcfe4f2, transparent: true, opacity: 0.34, depthWrite: false });
+  MAT.fogDim = new THREE.MeshBasicMaterial({ color: 0x86aecb, transparent: true, opacity: 0.22, depthWrite: false });
 }
 
 function clearGroup(g) {
@@ -70,7 +84,7 @@ function clearGroup(g) {
     if (o.material && !Array.isArray(o.material) && o.material.__shared !== true) o.material.dispose();
   });
 }
-[MAT.tree, MAT.grass, MAT.rock, MAT.trunk, MAT.gold, MAT.crop, MAT.fogDark, MAT.fogDim].forEach(function (m) { if (m) m.__shared = true; });
+[MAT.tree, MAT.grass, MAT.rock, MAT.trunk, MAT.gold, MAT.crop, MAT.fogDark, MAT.fogDim, MAT.castleStone, MAT.castleRoof, MAT.castleRoofFoe, MAT.castleDark, MAT.tent, MAT.island, MAT.foam].forEach(function (m) { if (m) m.__shared = true; });
 
 function tileTopY(t) { return BIOME[t.terr].h * (0.9 + t.v * 0.25) - 0.55; }
 
@@ -130,9 +144,9 @@ function buildWorld() {
   impGroup = new THREE.Group();
   scene.add(tileGroup); scene.add(decorGroup); scene.add(cityGroup); scene.add(lifeGroup); scene.add(impGroup);
 
-  var base = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
-    new THREE.MeshStandardMaterial({ color: 0x7fc4dc, roughness: 1 }));
-  base.rotation.x = -Math.PI / 2; base.position.y = -0.72; base.receiveShadow = true;
+  var base = new THREE.Mesh(new THREE.PlaneGeometry(320, 320),
+    new THREE.MeshStandardMaterial({ color: 0x5fb4d4, roughness: 1 }));
+  base.rotation.x = -Math.PI / 2; base.position.y = -2.52; base.receiveShadow = true;
   tileGroup.add(base);
 
   buildTiles(center);
@@ -144,9 +158,31 @@ function buildWorld() {
   refreshCameraBase();
 }
 
+function makeCausticsTex() {
+  var c = document.createElement('canvas');
+  c.width = c.height = 128;
+  var g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
+  for (var i = 0; i < 24; i++) {
+    var x = rnd(0, 128), y = rnd(0, 128), r = rnd(9, 26);
+    for (var dx = -128; dx <= 128; dx += 128) for (var dy = -128; dy <= 128; dy += 128) {
+      var grd = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+      grd.addColorStop(0, 'rgba(255,255,255,0.65)');
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grd;
+      g.beginPath(); g.arc(x + dx, y + dy, r, 0, 6.283); g.fill();
+    }
+  }
+  var t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 function buildTiles(center) {
-  var buckets = {}, rims = {};
-  var hexGeoCache = {}, rimGeoCache = {};
+  var buckets = {}, rims = {}, foams = [], islands = [];
+  var hexGeoCache = {}, rimGeoCache = {}, islandGeoCache = {};
+  var islandGeo = new THREE.CylinderGeometry(CFG.HEX * 0.99, CFG.HEX * 0.74, 1.9, 6, 1);
+  var foamGeo = new THREE.RingGeometry(0.82, 0.95, 6, 1);
   G.map.tiles.forEach(function (t) {
     var h = BIOME[t.terr].h * (0.9 + t.v * 0.25);
     var key = h.toFixed(2);
@@ -159,6 +195,23 @@ function buildTiles(center) {
     var mtxR = new THREE.Matrix4().makeTranslation(w.x - center.x, h - 0.55 - 0.1, w.z - center.z);
     mtxR.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 6));
     (rims[t.terr] = rims[t.terr] || []).push({ geo: rimGeoCache[key], m: mtxR });
+
+    var mtxI = new THREE.Matrix4().makeTranslation(w.x - center.x, -1.55, w.z - center.z);
+    mtxI.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 6));
+    islands.push({ geo: islandGeo, m: mtxI });
+
+    if (t.terr === 'water') {
+      var shore = NB.some(function (d) {
+        var n = G.map.map[hexKey(t.q + d[0], t.r + d[1])];
+        return n && n.terr !== 'water';
+      });
+      if (shore) {
+        var mtxF = new THREE.Matrix4().makeTranslation(w.x - center.x, h - 0.55 + 0.02, w.z - center.z);
+        mtxF.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 6));
+        mtxF.multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
+        foams.push({ geo: foamGeo, m: mtxF });
+      }
+    }
   });
   Object.keys(buckets).forEach(function (k) {
     mergeIndexed(buckets[k]).forEach(function (part) {
@@ -173,6 +226,15 @@ function buildTiles(center) {
     tileGroup.add(mesh);
     tileMeshes.push(mesh);
   });
+  var isl = new THREE.Mesh(mergeIndexed(islands)[0].geo, MAT.island);
+  isl.receiveShadow = true;
+  tileGroup.add(isl);
+  if (foams.length) {
+    var fm = new THREE.Mesh(mergeIndexed(foams)[0].geo, MAT.foam);
+    fm.renderOrder = 2;
+    tileGroup.add(fm);
+    MAT.foam.opacity = 0.55;
+  }
 }
 
 function buildFogMeshes(center) {
@@ -342,13 +404,15 @@ function buildCityMesh(c, center) {
   g.position.set(w.x - center.x, 0.34, w.z - center.z);
   g.userData.cityId = c.id;
   var mine = c.owner === 'me';
-  var rad = c.ark ? 2.9 : (c.type === 'city' ? 2.2 : 1.5);
+  var auto = c.owner === 'auto';
+  var rad = c.ark ? 2.9 : (c.type === 'city' ? 2.1 : 1.55);
   var disc = new THREE.Mesh(new THREE.CircleGeometry(rad, 28),
-    new THREE.MeshStandardMaterial({ color: c.ark ? 0x9fb4cc : (mine ? 0xdce8f4 : 0xe8c8c0), roughness: 0.9 }));
+    new THREE.MeshStandardMaterial({ color: mine ? 0xd8e0c8 : (auto ? 0xe6dcbe : 0xe0c8c0), roughness: 0.95 }));
   disc.rotation.x = -Math.PI / 2; disc.receiveShadow = true;
   g.add(disc);
-  var ring = new THREE.Mesh(new THREE.TorusGeometry(rad + 0.03, 0.06, 6, 36),
-    mine ? MAT.gold : new THREE.MeshStandardMaterial({ color: 0xff7a6a, emissive: 0x401010, emissiveIntensity: 0.6 }));
+  var ring = new THREE.Mesh(new THREE.TorusGeometry(rad + 0.03, 0.07, 6, 36),
+    mine ? new THREE.MeshStandardMaterial({ color: 0xffcf6a, emissive: 0x6a4a00, emissiveIntensity: 0.7 })
+         : new THREE.MeshStandardMaterial({ color: 0xff7a6a, emissive: 0x401010, emissiveIntensity: 0.6 }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02;
   g.add(ring);
   if (c.ark) g.scale.setScalar(1.3);
@@ -365,60 +429,68 @@ function rebuildCityMesh(c) {
     if (ch.userData.dyn) { g.remove(ch); if (ch.geometry) ch.geometry.dispose(); }
   }
   if (c.ark) { buildArkMesh(g); return; }
-  if (c.owner !== 'me') { buildRivalMesh(g, c); return; }
-
-  var h = c.type === 'city' ? 1.15 : 0.7;
-  var pal = new THREE.Mesh(new THREE.BoxGeometry(1.25, h, 1.25),
-    new THREE.MeshStandardMaterial({ color: 0xf8f4ea, roughness: 0.65, emissive: 0x2a2418, emissiveIntensity: 0.25 }));
-  pal.position.y = h / 2; pal.castShadow = true; pal.userData.dyn = 1;
-  g.add(pal);
-  var roof = new THREE.Mesh(new THREE.ConeGeometry(1.0, 0.62, 4),
-    new THREE.MeshStandardMaterial({ color: 0xe0442c, roughness: 0.6, emissive: 0x401008, emissiveIntensity: 0.35 }));
-  roof.position.y = h + 0.25; roof.rotation.y = Math.PI / 4; roof.userData.dyn = 1;
-  g.add(roof);
-
-  var slots = c.maxSlots, radius = c.type === 'city' ? 1.85 : 1.25;
-  for (var s = 0; s < slots; s++) {
-    var ang = (s / slots) * Math.PI * 2 + Math.PI / 8;
-    var sx = Math.cos(ang) * radius, sz = Math.sin(ang) * radius;
-    var slot = c.slots[s];
-    if (!slot) {
-      var pad = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 6),
-        new THREE.MeshStandardMaterial({ color: 0x3a4155, roughness: 1 }));
-      pad.position.set(sx, 0.05, sz); pad.rotation.y = Math.PI / 6; pad.userData.dyn = 1;
-      g.add(pad);
-      continue;
-    }
-    var bh = 0.45 + (slot.lvl || 0) * 0.25;
-    var b = new THREE.Mesh(new THREE.BoxGeometry(0.66, bh, 0.66),
-      new THREE.MeshStandardMaterial({
-        color: BCOL[slot.type] || 0x888888, roughness: 0.7,
-        emissive: new THREE.Color(BCOL[slot.type] || 0x888888).multiplyScalar(0.25), emissiveIntensity: 0.5
-      }));
-    b.position.set(sx, bh / 2 + 0.07, sz); b.rotation.y = ang; b.castShadow = true; b.userData.dyn = 1;
-    g.add(b);
-    var cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.34, 4),
-      new THREE.MeshStandardMaterial({ color: 0xe0442c, roughness: 0.65 }));
-    cap.position.set(sx, bh + 0.2, sz); cap.rotation.y = ang + Math.PI / 4; cap.userData.dyn = 1;
-    g.add(cap);
-  }
+  if (c.owner === 'native') { buildCamp(g, c); return; }
+  buildCastle(g, c);
 }
 
-function buildRivalMesh(g, c) {
-  var ai = (c.owner === 'native') ? G.natives[c.nativeIdx] : G.ai[c.aiIdx];
-  if (!ai) ai = { color: 0x8a8a96 };
-  var h = 1.0 + (c.type === 'city' ? 0.4 : 0);
-  var tower = new THREE.Mesh(new THREE.BoxGeometry(1.0, h, 1.0),
-    new THREE.MeshStandardMaterial({ color: ai.color, roughness: 0.8, emissive: 0x200808, emissiveIntensity: 0.45 }));
-  tower.position.y = h / 2; tower.castShadow = true; tower.userData.dyn = 1;
-  g.add(tower);
-  for (var k = 0; k < 3; k++) {
-    var a = k * 2.1, sh = 0.5;
-    var side = new THREE.Mesh(new THREE.BoxGeometry(0.5, sh, 0.5),
-      new THREE.MeshStandardMaterial({ color: ai.color, roughness: 0.9 }));
-    side.position.set(Math.cos(a) * 0.95, sh / 2, Math.sin(a) * 0.95); side.castShadow = true; side.userData.dyn = 1;
-    g.add(side);
+function buildCastle(g, c) {
+  var mine = c.owner === 'me';
+  var big = c.type === 'city';
+  var S = big ? 1.52 : 1.15;
+  var parts = { stone: [], roof: [], dark: [] };
+  function P(key, geo, x, y, z, ry) {
+    var m = new THREE.Matrix4().makeTranslation(x * S, y * S, z * S);
+    if (ry) m.multiply(new THREE.Matrix4().makeRotationY(ry));
+    m.multiply(new THREE.Matrix4().makeScale(S, S, S));
+    parts[key].push({ geo: geo, m: m });
   }
+  P('stone', new THREE.CylinderGeometry(1.12, 1.24, 0.16, 8), 0, 0.08, 0);
+  P('stone', new THREE.BoxGeometry(0.8, 0.92, 0.8), 0, 0.62, 0);
+  for (var cx = -1; cx <= 1; cx += 2) for (var cz = -1; cz <= 1; cz += 2) {
+    P('stone', new THREE.BoxGeometry(0.17, 0.16, 0.17), cx * 0.31, 1.14, cz * 0.31);
+  }
+  P('roof', new THREE.ConeGeometry(0.68, 0.55, 4), 0, 1.5, 0, Math.PI / 4);
+  P('stone', new THREE.CylinderGeometry(0.24, 0.27, 1.02, 8), -0.84, 0.63, 0.44);
+  P('roof', new THREE.ConeGeometry(0.34, 0.46, 8), -0.84, 1.37, 0.44);
+  P('stone', new THREE.CylinderGeometry(0.24, 0.27, 1.02, 8), 0.84, 0.63, 0.44);
+  P('roof', new THREE.ConeGeometry(0.34, 0.46, 8), 0.84, 1.37, 0.44);
+  if (big) {
+    P('stone', new THREE.CylinderGeometry(0.2, 0.23, 0.84, 8), -0.62, 0.54, -0.72);
+    P('roof', new THREE.ConeGeometry(0.29, 0.4, 8), -0.62, 1.16, -0.72);
+    P('stone', new THREE.CylinderGeometry(0.2, 0.23, 0.84, 8), 0.62, 0.54, -0.72);
+    P('roof', new THREE.ConeGeometry(0.29, 0.4, 8), 0.62, 1.16, -0.72);
+    P('stone', new THREE.BoxGeometry(0.5, 0.4, 0.16), 0, 0.36, -0.95, 0);
+  }
+  P('stone', new THREE.BoxGeometry(0.62, 0.34, 0.16), -0.42, 0.33, 0.82);
+  P('stone', new THREE.BoxGeometry(0.62, 0.34, 0.16), 0.42, 0.33, 0.82);
+  P('dark', new THREE.BoxGeometry(0.3, 0.34, 0.12), 0, 0.33, 0.84);
+  P('dark', new THREE.CylinderGeometry(0.022, 0.022, 0.6, 4), 0, 1.95, 0);
+  P('roof', new THREE.BoxGeometry(0.34, 0.2, 0.04), 0.19, 2.12, 0);
+
+  var mats = { stone: MAT.castleStone, roof: mine ? MAT.castleRoof : MAT.castleRoofFoe, dark: MAT.castleDark };
+  Object.keys(parts).forEach(function (k) {
+    if (!parts[k].length) return;
+    var m = new THREE.Mesh(mergeIndexed(parts[k])[0].geo, mats[k]);
+    m.castShadow = true; m.receiveShadow = true; m.userData.dyn = 1;
+    g.add(m);
+  });
+}
+
+function buildCamp(g, c) {
+  var n = G.natives[c.nativeIdx] || { color: 0x62c07a };
+  var campMat = new THREE.MeshStandardMaterial({ color: 0xd8b878, roughness: 0.95, flatShading: true });
+  var clothMat = new THREE.MeshStandardMaterial({ color: n.color, roughness: 0.85, flatShading: true });
+  var parts = [{ geo: new THREE.ConeGeometry(0.55, 0.9, 6), m: new THREE.Matrix4().makeTranslation(0, 0.45, 0), mat: campMat },
+               { geo: new THREE.ConeGeometry(0.42, 0.68, 6), m: new THREE.Matrix4().makeTranslation(-0.7, 0.34, 0.45), mat: campMat },
+               { geo: new THREE.ConeGeometry(0.40, 0.64, 6), m: new THREE.Matrix4().makeTranslation(0.72, 0.32, 0.4), mat: campMat },
+               { geo: new THREE.CylinderGeometry(0.05, 0.06, 1.0, 5), m: new THREE.Matrix4().makeTranslation(0, 0.5, -0.55), mat: MAT.castleDark },
+               { geo: new THREE.BoxGeometry(0.34, 0.2, 0.04), m: new THREE.Matrix4().makeTranslation(0.17, 0.92, -0.55), mat: clothMat }];
+  parts.forEach(function (part) {
+    var m = new THREE.Mesh(part.geo, part.mat);
+    m.applyMatrix4(part.m);
+    m.castShadow = true; m.userData.dyn = 1;
+    g.add(m);
+  });
 }
 
 function buildArkMesh(g) {
@@ -448,7 +520,6 @@ function buildArkMesh(g) {
     var lx = (l < 2 ? -0.75 : 0.75), lz = (l % 2 ? -0.5 : 0.5);
     leg.position.set(lx, 0.3, lz); leg.rotation.z = lx > 0 ? 0.18 : -0.18; leg.userData.dyn = 1; g.add(leg);
   }
-  var slots = g.userData.citySlots;
 }
 
 /* ---------- юниты ---------- */
@@ -514,6 +585,24 @@ function humanRig(u) {
   eyeL.position.set(-0.09, 1.05, 0.24); g.add(eyeL);
   var eyeR = eyeL.clone(); eyeR.position.x = 0.09; g.add(eyeR);
 
+  if (u.type === 'scout' || u.type === 'sniper') {
+    var hood = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.42, 8), clothMat);
+    hood.position.y = 1.22; g.add(hood);
+    var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 5, 10), clothMat);
+    scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.95; g.add(scarf);
+  }
+  if (u.type === 'colonist') {
+    var hatMat = new THREE.MeshStandardMaterial({ color: 0xe8c98a, roughness: 0.95, flatShading: true });
+    var hat = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.16, 9), hatMat);
+    hat.position.y = 1.33; g.add(hat);
+    var brim = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.045, 12), hatMat);
+    brim.position.y = 1.26; g.add(brim);
+  }
+  if (u.type === 'sniper') {
+    var cloak = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 8),
+      new THREE.MeshStandardMaterial({ color: 0x7a5ac0, roughness: 0.9, flatShading: true }));
+    cloak.position.y = 0.55; cloak.rotation.y = Math.PI / 8; g.add(cloak);
+  }
   var cape = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.62),
     new THREE.MeshStandardMaterial({ color: cloth, roughness: 0.85, side: THREE.DoubleSide }));
   cape.position.set(0, 0.7, -0.21); g.add(cape);
@@ -569,7 +658,7 @@ function syncUnits() {
   all.forEach(function (u) {
     var w = hexToWorld(u.q, u.r);
     var m = humanRig(u);
-    m.scale.setScalar(1.32);
+    m.scale.setScalar(u.type === 'inf' ? 1.62 : 1.54);
     var t = G.map.map[hexKey(u.q, u.r)] || { terr: 'plain', v: 0.5 };
     m.position.set(w.x - center.x, tileTopY(t) + 0.03, w.z - center.z);
     m.rotation.y = u.face || 0;
@@ -799,6 +888,49 @@ function updateLabels() {
     else if (c.owner === 'auto') el.textContent = '🏳 ' + c.name + ' · автономия';
     else el.textContent = '🏴 ' + c.name;
   });
+  updateTileChips();
+}
+
+var chipEls = [];
+var YICON = { food: '🌿', energy: '⚡', matter: '⬢', fuel: '⛽', sci: '🔬' };
+function tileChipText(t) {
+  if (t.terr === 'plain' || t.terr === 'forest') return '';
+  var y = BIOME[t.terr].y, bestK = '', bestV = 0;
+  for (var k in y) { if (y[k] > bestV) { bestV = y[k]; bestK = k; } }
+  if (!bestK || bestV < 1) return '';
+  return YICON[bestK] + Math.round(bestV);
+}
+
+function updateTileChips() {
+  if (!G || !G.worldCenter) return;
+  var used = 0;
+  var show = camZoom >= 1.45;
+  if (show) {
+    var center = G.worldCenter;
+    var maxD = 12;
+    for (var i = 0; i < G.map.tiles.length && used < 12; i++) {
+      var t = G.map.tiles[i];
+      if (!G.fog.visible[hexKey(t.q, t.r)] || t.city) continue;
+      var w = hexToWorld(t.q, t.r);
+      var dx = w.x - center.x - camTarget.x, dz = w.z - center.z - camTarget.z;
+      if (dx * dx + dz * dz > maxD * maxD) continue;
+      var txt = tileChipText(t);
+      if (!txt) continue;
+      var el = chipEls[used];
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'lbl res';
+        $('labels').appendChild(el);
+        chipEls.push(el);
+      }
+      var p = project(new THREE.Vector3(w.x - center.x, tileTopY(t) + 0.5, w.z - center.z));
+      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      el.style.display = '';
+      el.textContent = txt;
+      used++;
+    }
+  }
+  for (var j = used; j < chipEls.length; j++) chipEls[j].style.display = 'none';
 }
 
 function project(v) {

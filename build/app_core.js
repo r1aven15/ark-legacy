@@ -6,8 +6,8 @@ var PLANETS = [
     desc: 'Мягкий климат, но топлива мало.',
     mod: { food: 1.15, matter: 1.0, fuel: 0.8, sci: 1.0, move: 1.0, hp: 1.0 },
     w: { forest: 0.26, hills: 0.13, water: 0.12, desert: 0.05, ice: 0, lava: 0, mountain: 0.05 },
-    pal: { plain: [0x8fd44a, 0x6aa838], forest: [0x3f9c32, 0x2a6f24], hills: [0xc8a860, 0x9a7c40],
-           mountain: [0xa8a8b8, 0x7a7a8a], water: [0x3fcfe8, 0x1a9ac4], desert: [0xefc978, 0xc8a04e],
+    pal: { plain: [0x8fd44a, 0x6aa838], forest: [0x3f9c32, 0x2a6f24], hills: [0xb8934a, 0x8a6a30],
+           mountain: [0xa8a8b8, 0x7a7a8a], water: [0x3fcfe8, 0x1a9ac4], desert: [0xe6bb66, 0xbc9450],
            ice: [0xeaf8ff, 0xb8dcec], lava: [0xff8a3a, 0xc24a1e] },
     hazards: ['bloom', 'storm', 'meteor'] },
   { id: 'krios', name: 'КРИОС', icon: '❄️', atm: 'Разряжённая', grav: '0.8g', temp: '−62°C',
@@ -290,8 +290,10 @@ function render(now) {
   lastT = now || 0;
   clock += dt;
   for (var i = 0; i < waterMats.length; i++) {
-    waterMats[i].emissiveIntensity = 0.2 + 0.1 * Math.sin(clock * 1.5 + i);
+    waterMats[i].emissiveIntensity = 0.3 + 0.14 * Math.sin(clock * 1.5 + i);
   }
+  if (MAT.caustics) { MAT.caustics.offset.x = clock * 0.045; MAT.caustics.offset.y = Math.sin(clock * 0.35) * 0.07; }
+  if (MAT.foam) MAT.foam.opacity = 0.18 + 0.12 * Math.sin(clock * 1.7);
   tickUnits(dt);
   tickWorld(dt);
   if (G && G.map) updateLabels();
