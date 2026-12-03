@@ -296,6 +296,9 @@ function render(now) {
   if (MAT.foam) MAT.foam.opacity = 0.18 + 0.12 * Math.sin(clock * 1.7);
   tickUnits(dt);
   tickWorld(dt);
+  updateFx(dt);
+  updateCamTween(dt);
+  updateCityPops(dt);
   if (G && G.map) updateLabels();
   camera.lookAt(camTarget);
   renderer.render(scene, camera);

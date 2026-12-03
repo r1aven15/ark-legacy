@@ -88,10 +88,11 @@ function clearGroup(g) {
 
 function tileTopY(t) { return BIOME[t.terr].h * (0.9 + t.v * 0.25) - 0.55; }
 
-function mergeIndexed(entries) {
+function mergeIndexed(entries, flat) {
   var pos = [], nor = [], buckets = {}, voff = 0;
   entries.forEach(function (e) {
     var g = e.geo.clone();
+    if (flat) g.clearGroups();
     if (e.m) g.applyMatrix4(e.m);
     var p = g.attributes.position.array, n = g.attributes.normal.array;
     for (var i = 0; i < p.length; i++) pos.push(p[i]);
@@ -222,15 +223,15 @@ function buildTiles(center) {
     });
   });
   Object.keys(rims).forEach(function (k) {
-    var mesh = new THREE.Mesh(mergeIndexed(rims[k])[0].geo, MAT.rim[k]);
+    var mesh = new THREE.Mesh(mergeIndexed(rims[k], true)[0].geo, MAT.rim[k]);
     tileGroup.add(mesh);
     tileMeshes.push(mesh);
   });
-  var isl = new THREE.Mesh(mergeIndexed(islands)[0].geo, MAT.island);
+  var isl = new THREE.Mesh(mergeIndexed(islands, true)[0].geo, MAT.island);
   isl.receiveShadow = true;
   tileGroup.add(isl);
   if (foams.length) {
-    var fm = new THREE.Mesh(mergeIndexed(foams)[0].geo, MAT.foam);
+    var fm = new THREE.Mesh(mergeIndexed(foams, true)[0].geo, MAT.foam);
     fm.renderOrder = 2;
     tileGroup.add(fm);
     MAT.foam.opacity = 0.55;
@@ -415,6 +416,7 @@ function buildCityMesh(c, center) {
          : new THREE.MeshStandardMaterial({ color: 0xff7a6a, emissive: 0x401010, emissiveIntensity: 0.6 }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02;
   g.add(ring);
+  g.userData.baseScale = c.ark ? 1.3 : 1;
   if (c.ark) g.scale.setScalar(1.3);
   cityGroup.add(g);
   c.mesh = g;
@@ -470,7 +472,7 @@ function buildCastle(g, c) {
   var mats = { stone: MAT.castleStone, roof: mine ? MAT.castleRoof : MAT.castleRoofFoe, dark: MAT.castleDark };
   Object.keys(parts).forEach(function (k) {
     if (!parts[k].length) return;
-    var m = new THREE.Mesh(mergeIndexed(parts[k])[0].geo, mats[k]);
+    var m = new THREE.Mesh(mergeIndexed(parts[k], true)[0].geo, mats[k]);
     m.castShadow = true; m.receiveShadow = true; m.userData.dyn = 1;
     g.add(m);
   });
@@ -938,6 +940,176 @@ function project(v) {
   return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight };
 }
 
+
+/* ---------- эффекты, камера, территория ---------- */
+var fxList = [], camTween = null, terrGroup = null, terrHash = '';
+var TERR_HEX = new THREE.CylinderGeometry(CFG.HEX * 0.93, CFG.HEX * 0.93, 0.035, 6, 1);
+var TERR_EDGE = new THREE.BoxGeometry(CFG.HEX * 0.99, 0.42, 0.13);
+
+function ownerColor(o) {
+  return o === 'me' ? 0x3f8cff : (o === 'ai' ? 0xff4a3a : (o === 'auto' ? 0xffc94a : 0x5fbf7a));
+}
+
+function spawnRing(x, y, z, color, dur) {
+  var m = new THREE.Mesh(new THREE.RingGeometry(0.88, 1.0, 48),
+    new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, y, z);
+  m.renderOrder = 6;
+  scene.add(m);
+  fxList.push({ m: m, t: 0, dur: dur || 1.2, kind: 'ring' });
+}
+
+function spawnSpark(x, y, z, color) {
+  var m = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.17),
+    new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 1 }));
+  m.position.set(x + rnd(-0.7, 0.7), y + rnd(0, 0.4), z + rnd(-0.7, 0.7));
+  m.renderOrder = 6;
+  scene.add(m);
+  fxList.push({ m: m, t: 0, dur: rnd(0.7, 1.25), kind: 'spark', vx: rnd(-0.8, 0.8), vy: rnd(1.8, 3.2), vz: rnd(-0.8, 0.8) });
+}
+
+function updateFx(dt) {
+  for (var i = fxList.length - 1; i >= 0; i--) {
+    var f = fxList[i];
+    f.t += dt;
+    var k = f.t / f.dur;
+    if (k >= 1) {
+      scene.remove(f.m);
+      if (f.m.geometry) f.m.geometry.dispose();
+      if (f.m.material) f.m.material.dispose();
+      fxList.splice(i, 1);
+      continue;
+    }
+    if (f.kind === 'ring') {
+      var sc = 0.5 + k * 5.2;
+      f.m.scale.set(sc, sc, 1);
+      f.m.material.opacity = 0.95 * Math.pow(1 - k, 1.6);
+    } else {
+      f.m.position.x += f.vx * dt;
+      f.m.position.y += f.vy * dt;
+      f.m.position.z += f.vz * dt;
+      f.vy -= 4.5 * dt;
+      f.m.rotation.x += dt * 3;
+      f.m.rotation.y += dt * 2;
+      f.m.material.opacity = 1 - k * k;
+      f.m.scale.setScalar(1 - k * 0.5);
+    }
+  }
+}
+
+function flyTo(q, r, dur) {
+  if (!G || !G.worldCenter) return;
+  var w = hexToWorld(q, r);
+  camTween = { sx: camTarget.x, sz: camTarget.z, tx: w.x - G.worldCenter.x, tz: w.z - G.worldCenter.z, t: 0, dur: dur || 0.75 };
+}
+
+function updateCamTween(dt) {
+  if (!camTween) return;
+  if (drag) { camTween = null; return; }
+  camTween.t += dt;
+  var k = Math.min(1, camTween.t / camTween.dur);
+  var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  camTarget.x = camTween.sx + (camTween.tx - camTween.sx) * e;
+  camTarget.z = camTween.sz + (camTween.tz - camTween.sz) * e;
+  if (k >= 1) camTween = null;
+}
+
+function updateCityPops(dt) {
+  if (!G || !G.cities) return;
+  for (var i = 0; i < G.cities.length; i++) {
+    var g = G.cities[i].mesh;
+    if (!g || g.userData.popT === undefined || g.userData.popT >= 1) continue;
+    g.userData.popT = Math.min(1, g.userData.popT + dt * 2.1);
+    var k = g.userData.popT, c1 = 1.70158, c3 = c1 + 1;
+    var e = 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+    g.scale.setScalar((g.userData.baseScale || 1) * (0.12 + 0.88 * e));
+  }
+}
+
+function bigToast(title, sub) {
+  var el = $('bigToast');
+  if (!el) return;
+  el.innerHTML = '<div class="bt-t">' + title + '</div><div class="bt-s">' + (sub || '') + '</div><div class="bt-line"></div>';
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(function () { el.classList.remove('show'); }, 2300);
+}
+
+function playFoundFx(c) {
+  if (!G || !G.worldCenter) return;
+  var t = G.map.map[hexKey(c.q, c.r)];
+  var w = hexToWorld(c.q, c.r);
+  var x = w.x - G.worldCenter.x, z = w.z - G.worldCenter.z;
+  var y = (t ? tileTopY(t) : 0) + 0.12;
+  spawnRing(x, y, z, 0xffd166, 1.35);
+  spawnRing(x, y + 0.06, z, 0xffffff, 1.05);
+  for (var i = 0; i < 16; i++) spawnSpark(x, y + 0.5, z, i % 3 ? 0xffd166 : 0xfff6d0);
+  if (c.mesh) c.mesh.userData.popT = 0;
+  flyTo(c.q, c.r, 0.8);
+  bigToast('🏛 ГОРОД ОСНОВАН', c.name + ' · земля под контролем');
+}
+
+function refreshTerritory(force) {
+  if (!G || !G.map || !G.worldCenter) return;
+  var hash = G.cities.map(function (c) { return c.id + c.owner + c.type + c.q + ',' + c.r; }).join('|') +
+    '#' + Object.keys(G.fog.explored).length;
+  if (!force && terrGroup && hash === terrHash) return;
+  terrHash = hash;
+  if (terrGroup) { clearGroup(terrGroup); scene.remove(terrGroup); }
+  terrGroup = new THREE.Group();
+  scene.add(terrGroup);
+
+  var center = G.worldCenter, prio = { me: 4, ai: 3, auto: 2, native: 1 };
+  var claims = {};
+  G.cities.forEach(function (c) {
+    if (c.ark) return;
+    var rad = c.type === 'city' ? 2 : 1;
+    for (var dq = -rad; dq <= rad; dq++) {
+      for (var dr = -rad; dr <= rad; dr++) {
+        if (Math.abs(dq + dr) > rad) continue;
+        var k = hexKey(c.q + dq, c.r + dr);
+        if (!G.map.map[k]) continue;
+        if (!claims[k] || prio[c.owner] > prio[claims[k]]) claims[k] = c.owner;
+      }
+    }
+  });
+
+  var fills = {}, edges = {};
+  Object.keys(claims).forEach(function (k) {
+    if (!G.fog.explored[k]) return;
+    var t = G.map.map[k], o = claims[k];
+    var w = hexToWorld(t.q, t.r), y = tileTopY(t) + 0.02;
+    (fills[o] = fills[o] || []).push({
+      geo: TERR_HEX,
+      m: new THREE.Matrix4().makeTranslation(w.x - center.x, y, w.z - center.z)
+        .multiply(new THREE.Matrix4().makeRotationY(Math.PI / 6))
+    });
+    NB.forEach(function (d) {
+      var nk = hexKey(t.q + d[0], t.r + d[1]);
+      if (claims[nk] === o) return;
+      var nw = hexToWorld(t.q + d[0], t.r + d[1]);
+      var dx = nw.x - w.x, dz = nw.z - w.z;
+      var mm = new THREE.Matrix4().makeTranslation(w.x + dx * 0.5 - center.x, y + 0.22, w.z + dz * 0.5 - center.z);
+      mm.multiply(new THREE.Matrix4().makeRotationY(Math.atan2(-dx, -dz)));
+      (edges[o] = edges[o] || []).push({ geo: TERR_EDGE, m: mm });
+    });
+  });
+
+  Object.keys(fills).forEach(function (o) {
+    var mesh = new THREE.Mesh(mergeIndexed(fills[o], true)[0].geo,
+      new THREE.MeshBasicMaterial({ color: ownerColor(o), transparent: true, opacity: 0.22, depthWrite: false }));
+    mesh.renderOrder = 3;
+    terrGroup.add(mesh);
+  });
+  Object.keys(edges).forEach(function (o) {
+    var mesh = new THREE.Mesh(mergeIndexed(edges[o], true)[0].geo,
+      new THREE.MeshBasicMaterial({ color: ownerColor(o), transparent: true, opacity: 0.85, depthWrite: false }));
+    mesh.renderOrder = 4;
+    terrGroup.add(mesh);
+  });
+}
+
 /* ---------- тап ---------- */
 var mouseNDC = new THREE.Vector2();
 function screenToTile(x, y) {
@@ -959,6 +1131,24 @@ function screenToTile(x, y) {
   return best;
 }
 
+function nearestFoeAtScreen(x, y, rad) {
+  if (!G || !G.worldCenter) return null;
+  var center = G.worldCenter, best = null, bd = rad * rad;
+  var all = (G.units || []).concat(G.raiders || []);
+  for (var i = 0; i < all.length; i++) {
+    var u = all[i];
+    if (u.side === 'me') continue;
+    if (!G.fog.visible[hexKey(u.q, u.r)]) continue;
+    var t = G.map.map[hexKey(u.q, u.r)];
+    if (!t) continue;
+    var w = hexToWorld(u.q, u.r);
+    var p = project(new THREE.Vector3(w.x - center.x, tileTopY(t) + 0.8, w.z - center.z));
+    var dx = p.x - x, dy = p.y - y, d2 = dx * dx + dy * dy;
+    if (d2 < bd) { bd = d2; best = u; }
+  }
+  return best;
+}
+
 function unitAt(q, r) {
   var all = G.units.concat(G.raiders || []);
   for (var i = 0; i < all.length; i++) if (all[i].q === q && all[i].r === r) return all[i];
@@ -974,6 +1164,16 @@ function handleTap(x, y) {
   var t = screenToTile(x, y);
   if (!t) { selectUnit(null); return; }
   if (G.arkMoveMode) { tryArkMove(t); return; }
+
+  if (selUnit) {
+    var snap = nearestFoeAtScreen(x, y, 46);
+    if (snap && hexDist(selUnit, snap) <= attackRange(selUnit)) { attack(selUnit, snap); selectUnit(null); return; }
+    var onTile = unitAt(t.q, t.r);
+    if (onTile && onTile.side !== 'me' && hexDist(selUnit, onTile) <= attackRange(selUnit)) {
+      attack(selUnit, onTile); selectUnit(null); return;
+    }
+  }
+
   var c = cityAt(t.q, t.r);
   if (c) {
     if (selUnit && c.owner !== 'me' && hexDist(selUnit, c) <= attackRange(selUnit)) {

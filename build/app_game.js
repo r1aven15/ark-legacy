@@ -60,6 +60,7 @@ function newGame(planetIdx, campaign) {
   recomputeFog();
   initMaterials();
   buildWorld();
+  refreshTerritory(true);
   updateHUD();
   if (planetIdx === 0 && !campaign) showIntro();
 }
@@ -249,6 +250,7 @@ function endTurn() {
   maybeEvent();
   recomputeFog();
   refreshDecor();
+  refreshTerritory();
   updateHUD();
   if (selUnit) { selUnit = null; drawHighlights(); updateUnitBar(); }
   saveGame();
@@ -312,8 +314,10 @@ function foundCity(unit) {
   G.cities.push(c);
   buildCityMesh(c, G.worldCenter);
   removeUnit(unit);
-  toast('⛺ Основано поселение «' + name + '»');
   recomputeFog();
+  refreshTerritory(true);
+  playFoundFx(c);
+  toast('⛺ Поселение «' + name + '» — земля вокруг теперь наша');
   updateHUD();
   saveGame();
 }
@@ -422,6 +426,7 @@ function captureCity(c) {
     return;
   }
   rebuildCityMesh(c);
+  refreshTerritory(true);
   updateHUD();
   recomputeFog();
   saveGame();
@@ -444,6 +449,7 @@ function abandonCity(cityId) {
   c.name = c.name;
   c.hp = Math.max(40, c.hp);
   rebuildCityMesh(c);
+  refreshTerritory(true);
   var pool = shuffle(EDICTS.filter(function (e) { return G.edicts.indexOf(e.id) < 0; })).slice(0, 3);
   if (!pool.length) pool = shuffle(EDICTS).slice(0, 3);
   G.pendingEdicts = pool;

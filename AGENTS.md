@@ -38,3 +38,9 @@ G, G.res.matter=500, totalYields(), myArk(), abandonCity(id), buildBeacon(), sho
 - Чипы ресурсов: updateTileChips() (HTML, не 3D) только для hills/desert/ice/lava/mountain, camZoom>=1.45, max 12
 - Юниты: scale 1.54/1.62, капюшон у скаута/снайпера, шляпа у колониста, плащ у снайпера
 - Не забывать: buildArkMesh() живёт в конце секции городов
+
+## v0.4
+- КРИТИЧНО: mergeIndexed(entries, flat) — при flat=true вызывается clearGroups(). Без этого BoxGeometry/CylinderGeometry дают 3-6 групп и в меш попадала только одна грань (замки были «плоские», территория невидима).
+- Территория: refreshTerritory() — заливка гексов (opacity .22) + бортики-«заборы» (Box 0.42) только по внешнему краю; хэш по городам + числу explored.
+- Церемония: playFoundFx() — 2 кольца + 16 искр + pop города (easeOutBack) + flyTo + bigToast.
+- Тап: приоритет врага — nearestFoeAtScreen(46px) и unitAt() проверяются ДО cityAt(); исправлен баг «попадаю в свой город вместо врага».
