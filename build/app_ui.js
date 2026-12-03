@@ -273,6 +273,7 @@ function tryArkMove(t) {
   G.arkMoveMode = false;
   if (hlGroup) { clearGroup(hlGroup); hlGroup = null; }
   recomputeFog();
+  refreshDecor();
   updateHUD();
   toast('🚀 Ковчег перелетел · ⛽−' + cost);
   saveGame();

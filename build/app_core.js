@@ -5,46 +5,46 @@ var PLANETS = [
   { id: 'terra', name: 'ТЕРРА-НОВА', icon: '🌍', atm: 'Дышимая', grav: '1.0g', temp: '+18°C',
     desc: 'Мягкий климат, но топлива мало.',
     mod: { food: 1.15, matter: 1.0, fuel: 0.8, sci: 1.0, move: 1.0, hp: 1.0 },
-    w: { forest: 0.26, hills: 0.13, water: 0.09, desert: 0.05, ice: 0, lava: 0, mountain: 0.05 },
-    pal: { plain: [0x8fc25a, 0x5d8f3a], forest: [0x3f7a3a, 0x2a5230], hills: [0x9a8f6a, 0x6b6248],
-           mountain: [0x8b8b96, 0x5a5a66], water: [0x2a6fa8, 0x164a78], desert: [0xd8c48a, 0xa89058],
-           ice: [0xbfd8e8, 0x7fa6c0], lava: [0x8a3a22, 0x5a1f10] },
+    w: { forest: 0.26, hills: 0.13, water: 0.12, desert: 0.05, ice: 0, lava: 0, mountain: 0.05 },
+    pal: { plain: [0x8fd44a, 0x6aa838], forest: [0x3f9c32, 0x2a6f24], hills: [0xc8a860, 0x9a7c40],
+           mountain: [0xa8a8b8, 0x7a7a8a], water: [0x3fcfe8, 0x1a9ac4], desert: [0xefc978, 0xc8a04e],
+           ice: [0xeaf8ff, 0xb8dcec], lava: [0xff8a3a, 0xc24a1e] },
     hazards: ['bloom', 'storm', 'meteor'] },
   { id: 'krios', name: 'КРИОС', icon: '❄️', atm: 'Разряжённая', grav: '0.8g', temp: '−62°C',
     desc: 'Еды мало, но топливо бьёт из-под корки.',
     mod: { food: 0.6, matter: 1.0, fuel: 1.7, sci: 1.0, move: 0.85, hp: 0.95 },
     w: { forest: 0.10, hills: 0.18, water: 0.06, desert: 0, ice: 0.20, lava: 0, mountain: 0.08 },
-    pal: { plain: [0xd8e6ef, 0x9fbccd], forest: [0x4a7a80, 0x2f5560], hills: [0x9fb0bd, 0x6d8291],
-           mountain: [0xcdd9e2, 0x8fa2b0], water: [0x2f7fb0, 0x1a4f78], desert: [0xcdd9e2, 0x9fb0bd],
-           ice: [0xe8f4fb, 0xb8d4e4], lava: [0x8a3a22, 0x5a1f10] },
+    pal: { plain: [0xeef8ff, 0xc0dcec], forest: [0x74c0b4, 0x448a84], hills: [0xcadce8, 0x9ab2c2],
+           mountain: [0xe8f2fa, 0xb2c8d8], water: [0x52ccf2, 0x1e86be], desert: [0xeef8ff, 0xc0dcec],
+           ice: [0xf6fdff, 0xcee8f4], lava: [0xff8a3a, 0xc24a1e] },
     hazards: ['blizzard', 'frost', 'meteor'] },
   { id: 'hefest', name: 'ГЕФЕСТ', icon: '🌋', atm: 'Серная', grav: '1.3g', temp: '+140°C',
     desc: 'Материя богатая, но лава и пепел.',
     mod: { food: 0.55, matter: 1.5, fuel: 1.2, sci: 0.9, move: 0.9, hp: 0.9 },
     w: { forest: 0.05, hills: 0.20, water: 0.02, desert: 0.10, ice: 0, lava: 0.12, mountain: 0.10 },
-    pal: { plain: [0xa8763f, 0x6e4a26], forest: [0x5a5a3a, 0x3a3a22], hills: [0x8a6a4a, 0x5c452e],
-           mountain: [0x6e5a52, 0x463a34], water: [0x8a3a22, 0x5a1f10], desert: [0xc99a5a, 0x8a6236],
-           ice: [0xcdd9e2, 0x8fa2b0], lava: [0xd4562a, 0x7a2410] },
+    pal: { plain: [0xdca868, 0xb08040], forest: [0x84a04a, 0x546e2a], hills: [0xbc8a52, 0x8a6030],
+           mountain: [0x9a7a6a, 0x66503f], water: [0xff7a3a, 0xc24a1e], desert: [0xf4c878, 0xcc9c48],
+           ice: [0xeaf8ff, 0xb8dcec], lava: [0xff6a2a, 0xb82a10] },
     hazards: ['eruption', 'quake', 'meteor'] },
   { id: 'gnil', name: 'ГНИЛЬ', icon: '☣️', atm: 'Токсичная', grav: '0.9g', temp: '+31°C',
     desc: 'Ядовитые джунгли. Наука и биомасса, но воздух убивает.',
     mod: { food: 1.25, matter: 0.9, fuel: 0.9, sci: 1.45, move: 0.9, hp: 0.88 },
     w: { forest: 0.36, hills: 0.08, water: 0.08, desert: 0, ice: 0, lava: 0, mountain: 0.03 },
-    pal: { plain: [0x6f8f4a, 0x46602e], forest: [0x4a7a3a, 0x2c4a24], hills: [0x7a7a52, 0x50503a],
-           mountain: [0x6a6a72, 0x43434c], water: [0x3a6a5a, 0x22443a], desert: [0x8a8a5a, 0x5a5a3a],
-           ice: [0xbfd8e8, 0x7fa6c0], lava: [0x8a3a22, 0x5a1f10] },
+    pal: { plain: [0x96d05c, 0x6aa83c], forest: [0x4ea44e, 0x2e7434], hills: [0xa8a86a, 0x787846],
+           mountain: [0x9a9aa4, 0x6a6a74], water: [0x4eccb0, 0x248e78], desert: [0xb0b070, 0x80804a],
+           ice: [0xeaf8ff, 0xb8dcec], lava: [0xff8a3a, 0xc24a1e] },
     hazards: ['spores', 'bloom', 'storm'] }
 ];
 
 var BIOME = {
-  plain:    { name: 'Равнина', icon: '🟩', y: { food: 0.5, energy: 0.5 }, move: 1, h: 0.5 },
-  forest:   { name: 'Лес',     icon: '🌲', y: { food: 0.5, matter: 0.75 }, move: 1.5, h: 0.6 },
-  hills:    { name: 'Холмы',   icon: '⛰',  y: { matter: 2.5 }, move: 2, h: 0.9 },
-  mountain: { name: 'Горы',    icon: '🏔', y: { matter: 1, sci: 0.5 }, move: 99, h: 1.5 },
-  water:    { name: 'Вода',    icon: '🌊', y: { food: 0.5 }, move: 99, h: 0.15 },
-  desert:   { name: 'Пустыня', icon: '🏜', y: { energy: 1, fuel: 0.5 }, move: 1.5, h: 0.45 },
-  ice:      { name: 'Лёд',     icon: '🧊', y: { fuel: 1 }, move: 2, h: 0.55 },
-  lava:     { name: 'Лава',    icon: '🔥', y: { matter: 1.5 }, move: 2, h: 0.7 }
+  plain:    { name: 'Равнина', icon: '🟩', y: { food: 0.5, energy: 0.5 }, move: 1, h: 0.78 },
+  forest:   { name: 'Лес',     icon: '🌲', y: { food: 0.5, matter: 0.75 }, move: 1.5, h: 0.92 },
+  hills:    { name: 'Холмы',   icon: '⛰',  y: { matter: 2.5 }, move: 2, h: 1.3 },
+  mountain: { name: 'Горы',    icon: '🏔', y: { matter: 1, sci: 0.5 }, move: 99, h: 2.1 },
+  water:    { name: 'Вода',    icon: '🌊', y: { food: 0.5 }, move: 99, h: 0.3 },
+  desert:   { name: 'Пустыня', icon: '🏜', y: { energy: 1, fuel: 0.5 }, move: 1.5, h: 0.7 },
+  ice:      { name: 'Лёд',     icon: '🧊', y: { fuel: 1 }, move: 2, h: 0.82 },
+  lava:     { name: 'Лава',    icon: '🔥', y: { matter: 2.5 }, move: 2, h: 1.0 }
 };
 
 var BUILD = {
@@ -141,34 +141,58 @@ function generateMap(planet, seed) {
   var W = CFG.W, H = CFG.H;
   var tiles = [], map = {};
   var s = seed || Math.random() * 100;
+  var pw = planet.w;
   for (var col = 0; col < W; col++) {
     for (var row = 0; row < H; row++) {
       var q = col, r = row - Math.floor(col / 2);
-      var h = vnoise(col * 0.22, row * 0.22, s);
-      var m = vnoise(col * 0.16 + 40, row * 0.16 + 40, s);
-      var terr = 'plain';
-      var pw = planet.w;
-      if (h < 0.30 && pw.water > 0.03) terr = 'water';
-      else if (h > 0.80) terr = 'mountain';
-      else if (h > 0.64) terr = 'hills';
-      else if (pw.lava > 0.06 && h > 0.55 && m < 0.42) terr = 'lava';
-      else if (pw.ice > 0.1 && m > 0.45) terr = 'ice';
-      else if (m > 0.62) terr = 'forest';
-      else if (m < 0.30 && pw.desert > 0.02) terr = 'desert';
-      var t = { q: q, r: r, terr: terr, v: hash2(col, row, s + 7) };
+      var t = {
+        q: q, r: r, terr: 'plain', v: hash2(col, row, s + 7),
+        hh: vnoise(col * 0.2, row * 0.2, s),
+        mm: vnoise(col * 0.15 + 40, row * 0.15 + 40, s)
+      };
       tiles.push(t); map[hexKey(q, r)] = t;
     }
   }
-  function scoreTile(t, preferRight) {
+  var n = tiles.length;
+  var want = {
+    water: Math.round(n * (pw.water || 0)),
+    mountain: Math.round(n * (pw.mountain || 0)),
+    hills: Math.round(n * (pw.hills || 0)),
+    lava: Math.round(n * (pw.lava || 0)),
+    ice: Math.round(n * (pw.ice || 0)),
+    forest: Math.round(n * (pw.forest || 0)),
+    desert: Math.round(n * (pw.desert || 0))
+  };
+  var byH = tiles.slice().sort(function (a, b) { return a.hh - b.hh; });
+  var used = {};
+  function take(arr, cnt, terr) {
+    var c = 0;
+    for (var i = 0; i < arr.length && c < cnt; i++) {
+      var t = arr[i];
+      if (used[hexKey(t.q, t.r)]) continue;
+      used[hexKey(t.q, t.r)] = 1; t.terr = terr; c++;
+    }
+  }
+  take(byH, want.water, 'water');
+  take(byH.slice().reverse(), want.mountain, 'mountain');
+  take(byH.slice().reverse(), want.hills, 'hills');
+  take(byH.slice().reverse(), want.lava, 'lava');
+  var rest = tiles.filter(function (t) { return !used[hexKey(t.q, t.r)]; });
+  var byM = rest.slice().sort(function (a, b) { return a.mm - b.mm; });
+  take(byM, want.ice, 'ice');
+  take(byM.slice().reverse(), want.forest, 'forest');
+  take(byM, want.desert, 'desert');
+
+  function scoreTile(t) {
     if (t.terr === 'water' || t.terr === 'mountain') return -99;
     var sc = 0;
     for (var i = -2; i <= 2; i++) for (var j = -2; j <= 2; j++) {
       if (Math.abs(i + j) > 2) continue;
-      var n = map[hexKey(t.q + i, t.r + j)];
-      if (!n) continue;
-      if (n.terr === 'water') continue;
-      if (n.terr === 'mountain') { sc -= 1; continue; }
-      sc += (n.terr === 'plain') ? 2 : (n.terr === 'forest' ? 1.5 : 1);
+      var nn = map[hexKey(t.q + i, t.r + j)];
+      if (!nn) continue;
+      if (nn.terr === 'water') continue;
+      if (nn.terr === 'mountain') { sc -= 1; continue; }
+      sc += (nn.terr === 'plain') ? 2 : (nn.terr === 'forest' ? 1.5 : 1);
     }
     if (t.terr === 'plain') sc += 3;
     return sc;
@@ -216,17 +240,18 @@ function initThree() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor(0x000000, 0);
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0a1220, 90, 190);
+  scene.fog = new THREE.Fog(0x9fd8ec, 260, 460);
 
   camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 700);
-  camera.position.set(40, 50, 40);
+  camera.position.set(34, 58, 34);
   camera.lookAt(0, 0, 0);
 
-  scene.add(new THREE.HemisphereLight(0xbcd6ff, 0x2e3a26, 0.82));
-  var sun = new THREE.DirectionalLight(0xffe9c2, 1.05);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x7a9a58, 0.3));
+  var sun = new THREE.DirectionalLight(0xfff4d6, 0.56);
   sun.position.set(28, 46, 16);
   sun.castShadow = true;
   sun.shadow.mapSize.width = 1024;
@@ -235,7 +260,7 @@ function initThree() {
   sc.left = -46; sc.right = 46; sc.top = 46; sc.bottom = -46; sc.near = 1; sc.far = 170;
   sun.shadow.bias = -0.0012;
   scene.add(sun);
-  scene.add(new THREE.AmbientLight(0x44597a, 0.38));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.42));
 
   raycaster = new THREE.Raycaster();
   window.addEventListener('resize', onResize);
@@ -343,6 +368,6 @@ function refreshCameraBase() {
   camTarget.set(0, 0, 0);
   var spanX = (maxX - minX) + 3, spanZ = (maxZ - minZ) + 3;
   camBase = Math.max(spanX / 2.4, spanZ / 2) * 1.06;
-  camZoom = 1.95;
+  camZoom = 1.7;
   fitCamera();
 }

@@ -248,6 +248,7 @@ function endTurn() {
   raiderTurn();
   maybeEvent();
   recomputeFog();
+  refreshDecor();
   updateHUD();
   if (selUnit) { selUnit = null; drawHighlights(); updateUnitBar(); }
   saveGame();
