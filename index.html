@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070d18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>КОВЧЕГ · Наследие</title>
+<style>
+:root{
+  --bg:#070d18; --bg2:#0c1526; --card:#111d33; --card2:#16243d;
+  --line:#22344f; --txt:#e8eefb; --dim:#8fa3c0; --acc:#4fd1ff; --acc2:#ffd479;
+  --ok:#66e08a; --bad:#ff7a6a; --gold:#ffcf6a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,'Segoe UI',Roboto,'Noto Color Emoji',sans-serif;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(circle at 50% 30%,#122036 0%,#070d18 70%)}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:600;padding:3px 8px;
+  border-radius:9px;white-space:nowrap;background:rgba(8,14,26,.82);border:1px solid rgba(120,160,220,.25);
+  color:#dbe7fa;backdrop-filter:blur(4px);letter-spacing:.2px}
+.lbl.me{border-color:rgba(79,209,255,.55);color:#bfeaff}
+.lbl.foe{border-color:rgba(255,122,106,.55);color:#ffc9c2}
+.lbl.auto{border-color:rgba(255,212,121,.5);color:#ffe6b0}
+.lbl.unit{font-size:10px;padding:2px 6px;border-radius:7px;background:rgba(6,12,22,.7)}
+.lbl.fx{font-size:14px;font-weight:800;background:none;border:none;text-shadow:0 2px 6px #000}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none;flex-direction:column;justify-content:space-between}
+#hud.on{display:flex}
+#top{pointer-events:auto;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;
+  background:linear-gradient(#070d18f2,#070d1800)}
+#resRow{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.res{display:flex;align-items:center;gap:4px;background:rgba(17,29,51,.9);border:1px solid var(--line);
+  border-radius:10px;padding:4px 8px;font-size:12.5px;font-weight:700}
+.res i{font-style:normal;font-size:13px}
+.res small{font-weight:600;opacity:.55;font-size:10.5px}
+#planetRow{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:11.5px;color:var(--dim)}
+.chip{background:rgba(17,29,51,.9);border:1px solid var(--line);border-radius:8px;padding:3px 7px;font-size:10.5px}
+.chip.acc{border-color:rgba(79,209,255,.45);color:#bfeaff}
+.chip.gold{border-color:rgba(255,212,121,.5);color:#ffe6b0}
+#bottom{pointer-events:auto;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 8px);
+  background:linear-gradient(#070d1800,#070d18f2)}
+#unitBar{display:none;background:rgba(17,29,51,.94);border:1px solid var(--line);border-radius:14px;
+  padding:8px 10px;margin-bottom:6px;align-items:center;gap:8px}
+#unitBar.on{display:flex}
+#unitBar .uinfo{flex:1;min-width:0}
+#unitBar .uname{font-size:13px;font-weight:800}
+#unitBar .ustat{font-size:11px;color:var(--dim);margin-top:2px}
+#unitBar .hpbar{height:5px;background:#0a1424;border-radius:3px;margin-top:4px;overflow:hidden}
+#unitBar .hpbar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+#btnRow{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.nb{background:linear-gradient(#1b2b47,#131f36);border:1px solid #2a405f;border-radius:13px;
+  color:var(--txt);font-size:10.5px;font-weight:700;padding:9px 2px;display:flex;flex-direction:column;
+  align-items:center;gap:3px;line-height:1.15;min-height:56px;justify-content:center}
+.nb b{font-size:17px;font-weight:400}
+.nb:active{transform:scale(.96);background:linear-gradient(#22375a,#17263f)}
+.nb.main{background:linear-gradient(#2a6ea8,#1b4a78);border-color:#4a9ad0;color:#eaf7ff}
+.nb.main:active{background:linear-gradient(#3486c6,#215b91)}
+.nb:disabled{opacity:.4}
+
+/* ---------- MENU ---------- */
+#menu{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:22px;background:radial-gradient(circle at 50% 35%,#13233d 0%,#060a12 75%)}
+#menu.hide{display:none}
+#menu h1{margin:0;font-size:44px;letter-spacing:7px;font-weight:900;
+  background:linear-gradient(#bfe9ff,#4fa8e0 60%,#2b6ea8);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 34px rgba(79,209,255,.28)}
+#menu .sub{letter-spacing:5px;font-size:11px;color:#6f8ab0;margin:2px 0 20px}
+#menu .mdesc{max-width:330px;text-align:center;font-size:12px;line-height:1.65;color:#93a8c6;margin-bottom:18px}
+.mbtn{width:min(320px,86vw);padding:15px;border-radius:15px;border:1px solid #2a405f;margin:5px 0;
+  background:linear-gradient(#1b2b47,#131f36);color:#e8eefb;font-size:15px;font-weight:800;letter-spacing:1px}
+.mbtn.go{background:linear-gradient(#2f7ec0,#1d5588);border-color:#4fa8e0;color:#fff;
+  box-shadow:0 8px 26px rgba(47,126,192,.35)}
+.mbtn:active{transform:scale(.97)}
+.mbtn:disabled{opacity:.45}
+#menu .foot{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font-size:10.5px;color:#51678a}
+
+/* ---------- SHEET ---------- */
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:86vh;overflow-y:auto;
+  background:linear-gradient(#16243df8,#0c1526f8);border-top:1px solid #2a405f;border-radius:20px 20px 0 0;
+  padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(105%);
+  transition:transform .22s cubic-bezier(.2,.8,.3,1);box-shadow:0 -14px 40px rgba(0,0,0,.55)}
+#sheet.on{transform:translateY(0)}
+#sheet::-webkit-scrollbar{width:0}
+.shHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.shHead h2{margin:0;font-size:19px;font-weight:900;flex:1}
+.shHead .x{width:34px;height:34px;border-radius:50%;background:#1e2f4c;border:1px solid #2f4666;
+  color:#b9cbe6;font-size:16px;display:flex;align-items:center;justify-content:center}
+.sec{font-size:10.5px;letter-spacing:1.6px;color:#6f8ab0;font-weight:800;margin:14px 0 7px}
+.card{background:rgba(22,36,61,.85);border:1px solid var(--line);border-radius:13px;padding:10px;margin-bottom:7px}
+.card.tap:active{background:rgba(32,52,84,.95)}
+.card .ttl{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:7px}
+.card .dsc{font-size:11px;color:#93a8c6;margin-top:3px;line-height:1.45}
+.card .cost{font-size:11px;margin-top:5px;color:#ffd479;font-weight:700}
+.card .cost.bad{color:#ff7a6a}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.btn{width:100%;padding:11px;border-radius:11px;border:1px solid #2f4666;background:linear-gradient(#22375a,#17263f);
+  color:#e8eefb;font-size:13px;font-weight:800;margin-top:8px}
+.btn.go{background:linear-gradient(#2f7ec0,#1d5588);border-color:#4fa8e0}
+.btn.warn{background:linear-gradient(#8a3a3a,#5c2222);border-color:#b05555}
+.btn:disabled{opacity:.4}
+.btn:active{transform:scale(.98)}
+.row{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:7px 0;border-bottom:1px solid rgba(34,52,79,.6)}
+.row:last-child{border-bottom:none}
+.row .grow{flex:1}
+.bar{height:6px;border-radius:3px;background:#0a1424;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;border-radius:3px}
+.pill{font-size:10px;padding:2px 7px;border-radius:20px;background:#1e2f4c;color:#9fb4d4;font-weight:700}
+.pill.ok{background:rgba(102,224,138,.16);color:#8ff0ac}
+.pill.bad{background:rgba(255,122,106,.16);color:#ffb0a6}
+.pill.gold{background:rgba(255,212,121,.16);color:#ffe1a8}
+
+/* ---------- MODAL ---------- */
+#modalWrap{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  padding:18px;background:rgba(4,8,14,.72);backdrop-filter:blur(3px)}
+#modalWrap.on{display:flex}
+#modalBox{width:min(420px,94vw);max-height:88vh;overflow-y:auto;background:linear-gradient(#182741,#0e1728);
+  border:1px solid #2f4666;border-radius:20px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#modalBox::-webkit-scrollbar{width:0}
+#modalBox h3{margin:0 0 6px;font-size:20px;font-weight:900;color:#bfe9ff}
+#modalBox .md{font-size:12.5px;color:#a5b8d4;line-height:1.6;margin-bottom:12px}
+.opt{width:100%;text-align:left;padding:12px;border-radius:12px;border:1px solid #2f4666;margin-bottom:8px;
+  background:rgba(28,44,72,.9);color:#e8eefb;font-size:13px;font-weight:700}
+.opt:active{background:rgba(40,62,98,.95)}
+.opt .od{font-size:11px;color:#93a8c6;font-weight:500;margin-top:3px;line-height:1.45}
+.opt.pick{border-color:#4fd1ff;background:rgba(30,58,92,.95)}
+
+/* ---------- TOASTS ---------- */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 96px);
+  z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:92vw}
+.toast{background:rgba(12,21,38,.95);border:1px solid #2a405f;border-radius:11px;padding:8px 14px;
+  font-size:12px;font-weight:700;color:#dbe7fa;box-shadow:0 8px 24px rgba(0,0,0,.45);
+  animation:tin .25s ease-out;max-width:100%;text-align:center}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+
+<div id="hud">
+  <div id="top">
+    <div id="resRow"></div>
+    <div id="planetRow"></div>
+  </div>
+  <div id="bottom">
+    <div id="unitBar"></div>
+    <div id="btnRow">
+      <button class="nb" id="bArk"><b>🚀</b>КОВЧЕГ</button>
+      <button class="nb" id="bTech"><b>🔬</b>ТЕХ</button>
+      <button class="nb" id="bDiplo"><b>🕊</b>ДИПЛО</button>
+      <button class="nb" id="bLegacy"><b>✦</b>НАСЛЕДИЕ</button>
+      <button class="nb main" id="bTurn"><b>⏭</b>ХОД</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu">
+  <h1>КОВЧЕГ</h1>
+  <div class="sub">Н А С Л Е Д И Е</div>
+  <div class="mdesc">Ты — капитан корабля-колонизатора. Садись на планету, строй, договаривайся с местными и уходи дальше, оставляя города как наследие. Спешить некуда — но планета ждёт.</div>
+  <button class="mbtn go" id="btnNew">НОВАЯ КАМПАНИЯ</button>
+  <button class="mbtn" id="btnCont">ПРОДОЛЖИТЬ</button>
+  <div class="foot">v0.1 · прототип · Three.js</div>
+</div>
+
+<div id="sheet"></div>
+<div id="modalWrap"><div id="modalBox"></div></div>
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ================= КОВЧЕГ — ядро ================= */
+var CFG = { HEX: 2.0, W: 16, H: 12, ARK_R: 3, ARK_R2: 6, MOVE_FUEL: 2, LAUNCH_FUEL: 20 };
+
+var PLANETS = [
+  { id: 'terra', name: 'ТЕРРА-НОВА', icon: '🌍', atm: 'Дышимая', grav: '1.0g', temp: '+18°C',
+    desc: 'Мягкий климат, но топлива мало.',
+    mod: { food: 1.15, matter: 1.0, fuel: 0.8, sci: 1.0, move: 1.0, hp: 1.0 },
+    w: { forest: 0.26, hills: 0.13, water: 0.09, desert: 0.05, ice: 0, lava: 0, mountain: 0.05 },
+    pal: { plain: [0x8fc25a, 0x5d8f3a], forest: [0x3f7a3a, 0x2a5230], hills: [0x9a8f6a, 0x6b6248],
+           mountain: [0x8b8b96, 0x5a5a66], water: [0x2a6fa8, 0x164a78], desert: [0xd8c48a, 0xa89058],
+           ice: [0xbfd8e8, 0x7fa6c0], lava: [0x8a3a22, 0x5a1f10] },
+    hazards: ['bloom', 'storm', 'meteor'] },
+  { id: 'krios', name: 'КРИОС', icon: '❄️', atm: 'Разряжённая', grav: '0.8g', temp: '−62°C',
+    desc: 'Еды мало, но топливо бьёт из-под корки.',
+    mod: { food: 0.6, matter: 1.0, fuel: 1.7, sci: 1.0, move: 0.85, hp: 0.95 },
+    w: { forest: 0.10, hills: 0.18, water: 0.06, desert: 0, ice: 0.20, lava: 0, mountain: 0.08 },
+    pal: { plain: [0xd8e6ef, 0x9fbccd], forest: [0x4a7a80, 0x2f5560], hills: [0x9fb0bd, 0x6d8291],
+           mountain: [0xcdd9e2, 0x8fa2b0], water: [0x2f7fb0, 0x1a4f78], desert: [0xcdd9e2, 0x9fb0bd],
+           ice: [0xe8f4fb, 0xb8d4e4], lava: [0x8a3a22, 0x5a1f10] },
+    hazards: ['blizzard', 'frost', 'meteor'] },
+  { id: 'hefest', name: 'ГЕФЕСТ', icon: '🌋', atm: 'Серная', grav: '1.3g', temp: '+140°C',
+    desc: 'Материя богатая, но лава и пепел.',
+    mod: { food: 0.55, matter: 1.5, fuel: 1.2, sci: 0.9, move: 0.9, hp: 0.9 },
+    w: { forest: 0.05, hills: 0.20, water: 0.02, desert: 0.10, ice: 0, lava: 0.12, mountain: 0.10 },
+    pal: { plain: [0xa8763f, 0x6e4a26], forest: [0x5a5a3a, 0x3a3a22], hills: [0x8a6a4a, 0x5c452e],
+           mountain: [0x6e5a52, 0x463a34], water: [0x8a3a22, 0x5a1f10], desert: [0xc99a5a, 0x8a6236],
+           ice: [0xcdd9e2, 0x8fa2b0], lava: [0xd4562a, 0x7a2410] },
+    hazards: ['eruption', 'quake', 'meteor'] },
+  { id: 'gnil', name: 'ГНИЛЬ', icon: '☣️', atm: 'Токсичная', grav: '0.9g', temp: '+31°C',
+    desc: 'Ядовитые джунгли. Наука и биомасса, но воздух убивает.',
+    mod: { food: 1.25, matter: 0.9, fuel: 0.9, sci: 1.45, move: 0.9, hp: 0.88 },
+    w: { forest: 0.36, hills: 0.08, water: 0.08, desert: 0, ice: 0, lava: 0, mountain: 0.03 },
+    pal: { plain: [0x6f8f4a, 0x46602e], forest: [0x4a7a3a, 0x2c4a24], hills: [0x7a7a52, 0x50503a],
+           mountain: [0x6a6a72, 0x43434c], water: [0x3a6a5a, 0x22443a], desert: [0x8a8a5a, 0x5a5a3a],
+           ice: [0xbfd8e8, 0x7fa6c0], lava: [0x8a3a22, 0x5a1f10] },
+    hazards: ['spores', 'bloom', 'storm'] }
+];
+
+var BIOME = {
+  plain:    { name: 'Равнина', icon: '🟩', y: { food: 0.5, energy: 0.5 }, move: 1, h: 0.5 },
+  forest:   { name: 'Лес',     icon: '🌲', y: { food: 0.5, matter: 0.75 }, move: 1.5, h: 0.6 },
+  hills:    { name: 'Холмы',   icon: '⛰',  y: { matter: 2.5 }, move: 2, h: 0.9 },
+  mountain: { name: 'Горы',    icon: '🏔', y: { matter: 1, sci: 0.5 }, move: 99, h: 1.5 },
+  water:    { name: 'Вода',    icon: '🌊', y: { food: 0.5 }, move: 99, h: 0.15 },
+  desert:   { name: 'Пустыня', icon: '🏜', y: { energy: 1, fuel: 0.5 }, move: 1.5, h: 0.45 },
+  ice:      { name: 'Лёд',     icon: '🧊', y: { fuel: 1 }, move: 2, h: 0.55 },
+  lava:     { name: 'Лава',    icon: '🔥', y: { matter: 1.5 }, move: 2, h: 0.7 }
+};
+
+var BUILD = {
+  gen:     { name: 'Генератор',   icon: '⚡', cost: { matter: 40, energy: 18 }, y: { energy: 4 }, desc: '+4 энергии' },
+  smelt:   { name: 'Плавильня',   icon: '⬢', cost: { matter: 45 }, y: { matter: 4 }, desc: '+4 материи' },
+  hydro:   { name: 'Гидропоника', icon: '🌿', cost: { matter: 32, energy: 14 }, y: { food: 4 }, desc: '+4 биомассы' },
+  lab:     { name: 'Лаборатория', icon: '🔬', cost: { matter: 45, energy: 26 }, y: { sci: 3 }, desc: '+3 науки' },
+  emb:     { name: 'Посольство',  icon: '🕊', cost: { matter: 36, energy: 18 }, y: { infl: 2 }, desc: '+2 влияния' },
+  wall:    { name: 'Стена',       icon: '🛡', cost: { matter: 55 }, hp: 80, desc: '+80 прочности города' },
+  barrack: { name: 'Казармы',     icon: '⚔️', cost: { matter: 45, energy: 18 }, army: 2, desc: '+2 лимита армии' },
+  drill:   { name: 'Буровая',     icon: '⛽', cost: { matter: 50, energy: 20 }, y: { fuel: 3 }, desc: '+3 топлива' },
+  monum:   { name: 'Монумент',    icon: '🗿', cost: { matter: 60, energy: 32 }, legacy: 0.5, desc: '+50% наследия при уходе' },
+  med:     { name: 'Медблок',     icon: '💠', cost: { matter: 36, energy: 26 }, growth: 0.3, desc: '+30% рост населения' }
+};
+var BUILD_KEYS = ['gen', 'smelt', 'hydro', 'lab', 'emb', 'wall', 'barrack', 'drill', 'monum', 'med'];
+
+var UNITS = {
+  colonist: { name: 'Колонист', icon: '👷', hp: 60, atk: 5, armor: 0, range: 1, move: 2, cost: { energy: 35, matter: 20 }, up: 1, build: true },
+  engineer: { name: 'Инженер',  icon: '🔧', hp: 70, atk: 5, armor: 1, range: 1, move: 2, cost: { energy: 25, matter: 10 }, up: 1, improve: true },
+  scout:    { name: 'Разведчик', icon: '🧭', hp: 80, atk: 12, armor: 1, range: 1, move: 4, cost: { energy: 30 }, up: 1, sight: 2 },
+  inf:      { name: 'Пехотинец', icon: '⚔️', hp: 100, atk: 20, armor: 3, range: 1, move: 2, cost: { energy: 45, matter: 25 }, up: 2 },
+  sniper:   { name: 'Снайпер',  icon: '🎯', hp: 70, atk: 32, armor: 1, range: 2, move: 2, cost: { energy: 60, matter: 30 }, up: 2 }
+};
+var UNIT_KEYS = ['colonist', 'engineer', 'scout', 'inf', 'sniper'];
+
+var TECHS = {
+  colony:    { name: 'Колонизация',  icon: '🏙', cost: 12, req: [], desc: 'Открывает города (5 слотов)' },
+  logistics: { name: 'Логистика',    icon: '🥾', cost: 16, req: ['colony'], desc: '+1 ход всем юнитам' },
+  geo:       { name: 'Геология',     icon: '⛏', cost: 24, req: ['logistics'], desc: '+50% материи' },
+  weapons:   { name: 'Оружие',       icon: '🔫', cost: 12, req: [], desc: '+25% атаки' },
+  armor:     { name: 'Броня',        icon: '🛡', cost: 18, req: ['weapons'], desc: '+3 брони' },
+  siege:     { name: 'Осадное дело', icon: '💥', cost: 28, req: ['armor'], desc: '+50% урона по городам' },
+  labs:      { name: 'Научный метод', icon: '🔬', cost: 14, req: [], desc: '+50% науки' },
+  symbio:    { name: 'Симбиоз',      icon: '🌱', cost: 20, req: ['labs'], desc: '+20 доверия аборигенов' },
+  terraform: { name: 'Терраформ',    icon: '🌡', cost: 34, req: ['symbio', 'geo'], desc: '+30% еды, быстрый рост' }
+};
+var TECH_KEYS = ['colony', 'logistics', 'geo', 'weapons', 'armor', 'siege', 'labs', 'symbio', 'terraform'];
+
+var EDICTS = [
+  { id: 'mine',  name: 'Недра помнят',    icon: '⛏', desc: '+20% материи во всех городах', mod: { matter: 1.2 } },
+  { id: 'fuel',  name: 'Буровая школа',   icon: '⛽', desc: '+1 топлива в ход', add: { fuel: 1 } },
+  { id: 'green', name: 'Зелёный завет',   icon: '🌿', desc: '+20% биомассы', mod: { food: 1.2 } },
+  { id: 'fast',  name: 'Сытые годы',      icon: '💠', desc: '−25% еды на рост', mod: { growth: 0.75 } },
+  { id: 'army',  name: 'Гарнизонная честь', icon: '⚔️', desc: '−1 содержание за юнита', mod: { upkeep: -1 } },
+  { id: 'sci',   name: 'Архив',           icon: '🔬', desc: '+1 науки за каждый оставленный город', per: 1 },
+  { id: 'trade', name: 'Караванные пути', icon: '🕊', desc: '+1 влияния за каждую автономию', per: 1 },
+  { id: 'hp',    name: 'Каменная воля',   icon: '🛡', desc: '+15 HP всем юнитам', add: { hp: 15 } },
+  { id: 'gold',  name: 'Золотая жила',    icon: '💰', desc: '+2 энергии в ход', add: { energy: 2 } }
+];
+
+var NAMES = ['Новый Рассвет', 'Форт-7', 'Тихий Брод', 'Кремень', 'Заря', 'Соляной Мыс', 'Вершина',
+  'Северный Вал', 'Рубеж', 'Оазис', 'Гранит', 'Причал', 'Зелёный Дол', 'Остриё', 'Станция-9'];
+
+var HAZARDS = {
+  storm:    { name: 'Шторм',       icon: '🌪', desc: 'Буря накрыла регион: видимость падает' },
+  bloom:    { name: 'Цветение',    icon: '🌱', desc: 'Лес разросся на равнинах' },
+  drought:  { name: 'Засуха',      icon: '☀️', desc: 'Равнины превратились в пустыню' },
+  eruption: { name: 'Извержение',  icon: '🌋', desc: 'Холмы стали лавой' },
+  quake:    { name: 'Землетрясение', icon: '💥', desc: 'Города повреждены' },
+  meteor:   { name: 'Метеорит',    icon: '☄️', desc: 'Упал метеорит: топливо и материя' },
+  frost:    { name: 'Заморозки',   icon: '❄️', desc: 'Вода замёрзла — проход открыт' },
+  blizzard: { name: 'Буран',       icon: '🌨', desc: 'Снег замедлил движение' },
+  spores:   { name: 'Споры',       icon: '☣️', desc: 'Токсичные споры ранили юнитов' }
+};
+
+function $(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function ri(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function fmt(n) { n = Math.round(n); return n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n); }
+function hexKey(q, r) { return q + ',' + r; }
+var NB = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+function hexDist(a, b) { var dq = a.q - b.q, dr = a.r - b.r; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; }
+function hexToWorld(q, r) { return { x: CFG.HEX * 1.5 * q, z: CFG.HEX * Math.sqrt(3) * (r + q / 2) }; }
+
+/* ---------- шум ---------- */
+function hash2(x, y, s) {
+  var n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+function vnoise(x, y, s) {
+  var xi = Math.floor(x), yi = Math.floor(y);
+  var xf = x - xi, yf = y - yi;
+  var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  var a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s);
+  var c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+
+/* ---------- генерация планеты ---------- */
+function generateMap(planet, seed) {
+  var W = CFG.W, H = CFG.H;
+  var tiles = [], map = {};
+  var s = seed || Math.random() * 100;
+  for (var col = 0; col < W; col++) {
+    for (var row = 0; row < H; row++) {
+      var q = col, r = row - Math.floor(col / 2);
+      var h = vnoise(col * 0.22, row * 0.22, s);
+      var m = vnoise(col * 0.16 + 40, row * 0.16 + 40, s);
+      var terr = 'plain';
+      var pw = planet.w;
+      if (h < 0.30 && pw.water > 0.03) terr = 'water';
+      else if (h > 0.80) terr = 'mountain';
+      else if (h > 0.64) terr = 'hills';
+      else if (pw.lava > 0.06 && h > 0.55 && m < 0.42) terr = 'lava';
+      else if (pw.ice > 0.1 && m > 0.45) terr = 'ice';
+      else if (m > 0.62) terr = 'forest';
+      else if (m < 0.30 && pw.desert > 0.02) terr = 'desert';
+      var t = { q: q, r: r, terr: terr, v: hash2(col, row, s + 7) };
+      tiles.push(t); map[hexKey(q, r)] = t;
+    }
+  }
+  function scoreTile(t, preferRight) {
+    if (t.terr === 'water' || t.terr === 'mountain') return -99;
+    var sc = 0;
+    for (var i = -2; i <= 2; i++) for (var j = -2; j <= 2; j++) {
+      if (Math.abs(i + j) > 2) continue;
+      var n = map[hexKey(t.q + i, t.r + j)];
+      if (!n) continue;
+      if (n.terr === 'water') continue;
+      if (n.terr === 'mountain') { sc -= 1; continue; }
+      sc += (n.terr === 'plain') ? 2 : (n.terr === 'forest' ? 1.5 : 1);
+    }
+    if (t.terr === 'plain') sc += 3;
+    return sc;
+  }
+  var bestS = null, bestV = -1e9, bestR = null, bestRV = -1e9;
+  tiles.forEach(function (t) {
+    if (t.q < W * 0.34) { var v = scoreTile(t); if (v > bestV) { bestV = v; bestS = t; } }
+    if (t.q > W * 0.66) { var v2 = scoreTile(t); if (v2 > bestRV) { bestRV = v2; bestR = t; } }
+  });
+  var startQ = bestS ? bestS.q : 2, startR = bestS ? bestS.r : H - 3;
+  var rivalQ = bestR ? bestR.q : W - 2, rivalR = bestR ? bestR.r : 1 - Math.floor((W - 2) / 2);
+  function clearAround(q, r) {
+    var t = map[hexKey(q, r)];
+    if (t) t.terr = 'plain';
+    NB.forEach(function (d) {
+      var n = map[hexKey(q + d[0], r + d[1])];
+      if (n && (n.terr === 'water' || n.terr === 'lava' || n.terr === 'mountain')) n.terr = 'plain';
+    });
+  }
+  clearAround(startQ, startR);
+  clearAround(rivalQ, rivalR);
+  return {
+    tiles: tiles, map: map, W: W, H: H,
+    start: { q: startQ, r: startR },
+    rivalStart: { q: rivalQ, r: rivalR },
+    seed: s
+  };
+}
+
+/* ---------- состояние ---------- */
+var G = null;
+var renderer, scene, camera, raycaster = null, clock = 0, lastT = 0;
+var camTarget = new THREE.Vector3(0, 0, 0);
+var camZoom = 1, camBase = 14;
+var tileMeshes = [], tileGroup = null, decorGroup = null, cityGroup = null, unitGroup = null, impGroup = null, lifeGroup = null;
+var fogDark = null, fogDim = null, waterMats = [], labelEls = {};
+var MAT = {};
+
+function planet() { return PLANETS[G.planetIdx]; }
+function planetMod() { return planet().mod; }
+
+function initThree() {
+  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setClearColor(0x000000, 0);
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x0a1220, 90, 190);
+
+  camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 700);
+  camera.position.set(40, 50, 40);
+  camera.lookAt(0, 0, 0);
+
+  scene.add(new THREE.HemisphereLight(0xbcd6ff, 0x2e3a26, 0.82));
+  var sun = new THREE.DirectionalLight(0xffe9c2, 1.05);
+  sun.position.set(28, 46, 16);
+  sun.castShadow = true;
+  sun.shadow.mapSize.width = 1024;
+  sun.shadow.mapSize.height = 1024;
+  var sc = sun.shadow.camera;
+  sc.left = -46; sc.right = 46; sc.top = 46; sc.bottom = -46; sc.near = 1; sc.far = 170;
+  sun.shadow.bias = -0.0012;
+  scene.add(sun);
+  scene.add(new THREE.AmbientLight(0x44597a, 0.38));
+
+  raycaster = new THREE.Raycaster();
+  window.addEventListener('resize', onResize);
+  onResize();
+}
+
+function onResize() {
+  if (!renderer) return;
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  fitCamera();
+}
+
+function fitCamera() {
+  var w = window.innerWidth, h = window.innerHeight;
+  var aspect = w / h;
+  var half = camBase / camZoom;
+  var vh = half, vw = half * aspect;
+  if (aspect < 1.25) { vw = half * 1.25; vh = vw / aspect; }
+  camera.left = -vw; camera.right = vw;
+  camera.top = vh; camera.bottom = -vh;
+  camera.updateProjectionMatrix();
+}
+
+function render(now) {
+  requestAnimationFrame(render);
+  var dt = Math.min(0.05, ((now || 0) - lastT) / 1000 || 0.016);
+  lastT = now || 0;
+  clock += dt;
+  for (var i = 0; i < waterMats.length; i++) {
+    waterMats[i].emissiveIntensity = 0.2 + 0.1 * Math.sin(clock * 1.5 + i);
+  }
+  tickUnits(dt);
+  tickWorld(dt);
+  if (G && G.map) updateLabels();
+  camera.lookAt(camTarget);
+  renderer.render(scene, camera);
+}
+
+/* ---------- камера / тач ---------- */
+var drag = null, pointers = {}, pinchD = 0;
+
+function setupControls() {
+  var c = $('c');
+  c.addEventListener('pointerdown', function (e) {
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(pointers).length === 1) drag = { x: e.clientX, y: e.clientY, moved: 0, t: Date.now() };
+    try { c.setPointerCapture(e.pointerId); } catch (err) { }
+  });
+  c.addEventListener('pointermove', function (e) {
+    if (!pointers[e.pointerId]) return;
+    var n = Object.keys(pointers).length;
+    var prev = pointers[e.pointerId];
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (n >= 2) {
+      var ids = Object.keys(pointers);
+      var a = pointers[ids[0]], b = pointers[ids[1]];
+      var d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchD) camZoom = clamp(camZoom * (d / pinchD), 0.55, 3.2);
+      pinchD = d; fitCamera();
+      return;
+    }
+    if (drag) {
+      var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      var k = 0.055 / camZoom * (window.innerHeight / 700);
+      camTarget.x -= (dx * 0.7 + dy * 0.7) * k;
+      camTarget.z -= (dy * 0.7 - dx * 0.7) * k;
+      camTarget.x = clamp(camTarget.x, -46, 46);
+      camTarget.z = clamp(camTarget.z, -46, 46);
+    }
+  });
+  function up(e) {
+    if (pointers[e.pointerId]) delete pointers[e.pointerId];
+    if (Object.keys(pointers).length < 2) pinchD = 0;
+    if (drag && drag.moved < 12 && Date.now() - drag.t < 650) handleTap(e.clientX, e.clientY);
+    if (Object.keys(pointers).length === 0) drag = null;
+  }
+  c.addEventListener('pointerup', up);
+  c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    camZoom = clamp(camZoom * (e.deltaY > 0 ? 0.92 : 1.08), 0.55, 3.2);
+    fitCamera();
+  }, { passive: false });
+  window.addEventListener('keydown', function (e) {
+    if (!G || !G.map) return;
+    var k = e.key.toLowerCase();
+    if (k === 'w' || k === 'arrowup') { camTarget.z -= 2 / camZoom; }
+    if (k === 's' || k === 'arrowdown') { camTarget.z += 2 / camZoom; }
+    if (k === 'a' || k === 'arrowleft') { camTarget.x -= 2 / camZoom; }
+    if (k === 'd' || k === 'arrowright') { camTarget.x += 2 / camZoom; }
+    if (k === ' ') { e.preventDefault(); endTurn(); }
+    if (k === 'escape') { closeSheet(); }
+  });
+}
+
+function refreshCameraBase() {
+  var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  G.map.tiles.forEach(function (t) {
+    var w = hexToWorld(t.q, t.r);
+    if (w.x < minX) minX = w.x; if (w.x > maxX) maxX = w.x;
+    if (w.z < minZ) minZ = w.z; if (w.z > maxZ) maxZ = w.z;
+  });
+  var c = G.worldCenter;
+  camTarget.set(0, 0, 0);
+  var spanX = (maxX - minX) + 3, spanZ = (maxZ - minZ) + 3;
+  camBase = Math.max(spanX / 2.4, spanZ / 2) * 1.06;
+  camZoom = 1.95;
+  fitCamera();
+}
+/* ================= КОВЧЕГ — мир ================= */
+var BCOL = {
+  gen: 0xffd24a, smelt: 0x9aa4b2, hydro: 0x62c07a, lab: 0x5a8fd8, emb: 0xb07ad0,
+  wall: 0x8a94a4, barrack: 0xd05a4a, drill: 0xe08a3a, monum: 0xffcf6a, med: 0x5ad0c0
+};
+var BIRDS = [], ANIMALS = [], CLOUDS = [];
+var selUnit = null, reachTiles = [], hlGroup = null;
+
+function windify(mat, amp, speed) {
+  mat.onBeforeCompile = function (shader) {
+    shader.uniforms.uTime = { value: 0 };
+    shader.uniforms.uAmp = { value: amp };
+    shader.uniforms.uSpeed = { value: speed };
+    shader.vertexShader = 'uniform float uTime;uniform float uAmp;uniform float uSpeed;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', [
+      '#include <begin_vertex>',
+      '#ifdef USE_INSTANCING',
+      '  float wph = instanceMatrix[3].x * 0.6 + instanceMatrix[3].z * 0.6;',
+      '#else',
+      '  float wph = 0.0;',
+      '#endif',
+      '  float wsw = sin(uTime * uSpeed + wph);',
+      '  float wamt = uAmp * max(position.y + 0.5, 0.0);',
+      '  transformed.x += wsw * wamt;',
+      '  transformed.z += cos(uTime * uSpeed * 0.75 + wph) * wamt * 0.6;'
+    ].join('\n'));
+    mat.userData.shader = shader;
+  };
+  mat.customProgramCacheKey = function () { return 'wind' + amp + '_' + speed; };
+}
+
+function initMaterials() {
+  var pal = planet().pal;
+  waterMats = [];
+  MAT.tile = {};
+  Object.keys(BIOME).forEach(function (k) {
+    var c = pal[k] || [0x777777, 0x444444];
+    MAT.tile[k] = [
+      new THREE.MeshStandardMaterial({ color: c[1], roughness: 0.95, metalness: 0.02, flatShading: true }),
+      new THREE.MeshStandardMaterial({
+        color: c[0], roughness: k === 'water' ? 0.3 : 0.9,
+        metalness: k === 'water' ? 0.4 : 0.03, flatShading: true,
+        emissive: k === 'water' ? new THREE.Color(0x1c5aa0) : (k === 'lava' ? new THREE.Color(0x7a2000) : new THREE.Color(0x000000)),
+        emissiveIntensity: k === 'water' ? 0.2 : (k === 'lava' ? 0.5 : 0)
+      })
+    ];
+    if (k === 'water') waterMats.push(MAT.tile[k][1]);
+  });
+  MAT.tree = new THREE.MeshStandardMaterial({ color: G.planetIdx === 1 ? 0x2f5560 : (G.planetIdx === 2 ? 0x3a2418 : 0x2f6b34), roughness: 0.9, flatShading: true });
+  windify(MAT.tree, 0.05, 1.4);
+  MAT.grass = new THREE.MeshStandardMaterial({ color: G.planetIdx === 1 ? 0xb9d2df : 0x6fae44, roughness: 1, flatShading: true });
+  windify(MAT.grass, 0.15, 2.1);
+  MAT.trunk = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 1 });
+  MAT.rock = new THREE.MeshStandardMaterial({ color: 0x655f52, roughness: 1, flatShading: true });
+  MAT.gold = new THREE.MeshStandardMaterial({ color: 0xffcf6a, emissive: 0x6a4a00, emissiveIntensity: 0.7, roughness: 0.4, metalness: 0.6 });
+  MAT.fogDark = new THREE.MeshBasicMaterial({ color: 0x04070d });
+  MAT.fogDim = new THREE.MeshBasicMaterial({ color: 0x04070d, transparent: true, opacity: 0.38, depthWrite: false });
+}
+
+function clearGroup(g) {
+  if (!g) return;
+  scene.remove(g);
+  g.traverse(function (o) {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material && !Array.isArray(o.material) && o.material.__shared !== true) o.material.dispose();
+  });
+}
+[MAT.tree, MAT.grass, MAT.rock, MAT.trunk, MAT.gold, MAT.fogDark, MAT.fogDim].forEach(function (m) { if (m) m.__shared = true; });
+
+function tileTopY(t) { return BIOME[t.terr].h * (0.9 + t.v * 0.25) - 0.55; }
+
+function mergeIndexed(entries) {
+  var pos = [], nor = [], buckets = {}, voff = 0;
+  entries.forEach(function (e) {
+    var g = e.geo.clone();
+    if (e.m) g.applyMatrix4(e.m);
+    var p = g.attributes.position.array, n = g.attributes.normal.array;
+    for (var i = 0; i < p.length; i++) pos.push(p[i]);
+    for (var i = 0; i < n.length; i++) nor.push(n[i]);
+    var ix = g.index ? g.index.array : null;
+    var groups = (g.groups && g.groups.length) ? g.groups : [{ start: 0, count: ix ? ix.length : (p.length / 3), materialIndex: 0 }];
+    groups.forEach(function (gr) {
+      var b = buckets[gr.materialIndex] || (buckets[gr.materialIndex] = []);
+      for (var j = gr.start; j < gr.start + gr.count; j++) b.push((ix ? ix[j] : j) + voff);
+    });
+    voff += p.length / 3;
+    g.dispose();
+  });
+  var out = [];
+  Object.keys(buckets).forEach(function (mi) {
+    var bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    bg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    bg.setIndex(buckets[mi]);
+    out.push({ geo: bg, mi: parseInt(mi, 10) });
+  });
+  return out;
+}
+
+function worldToHex(x, z) {
+  var q = (2 / 3 * x) / CFG.HEX;
+  var r = (-1 / 3 * x + Math.sqrt(3) / 3 * z) / CFG.HEX;
+  var s = -q - r;
+  var rq = Math.round(q), rr = Math.round(r), rs = Math.round(s);
+  var dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+  if (dq > dr && dq > ds) rq = -rr - rs;
+  else if (dr > ds) rr = -rq - rs;
+  return { q: rq, r: rr };
+}
+
+/* ---------- сборка мира ---------- */
+function buildWorld() {
+  [tileGroup, decorGroup, cityGroup, unitGroup, impGroup, lifeGroup, hlGroup].forEach(function (g) { if (g) clearGroup(g); });
+  hlGroup = null; selUnit = null;
+  tileMeshes = []; BIRDS = []; ANIMALS = []; CLOUDS = [];
+  fogDark = null; fogDim = null;
+
+  var center = hexToWorld(G.map.start.q, G.map.start.r);
+  G.worldCenter = center;
+
+  tileGroup = new THREE.Group();
+  decorGroup = new THREE.Group();
+  cityGroup = new THREE.Group();
+  lifeGroup = new THREE.Group();
+  impGroup = new THREE.Group();
+  scene.add(tileGroup); scene.add(decorGroup); scene.add(cityGroup); scene.add(lifeGroup); scene.add(impGroup);
+
+  var base = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({ color: 0x0a1220, roughness: 1 }));
+  base.rotation.x = -Math.PI / 2; base.position.y = -0.7; base.receiveShadow = true;
+  tileGroup.add(base);
+
+  buildTiles(center);
+  buildFogMeshes(center);
+  buildDecor(center);
+  buildCities(center);
+  buildSkyLife(center);
+  syncUnits();
+  refreshCameraBase();
+}
+
+function buildTiles(center) {
+  var buckets = {};
+  var hexGeoCache = {};
+  G.map.tiles.forEach(function (t) {
+    var h = BIOME[t.terr].h * (0.9 + t.v * 0.25);
+    var key = h.toFixed(2);
+    if (!hexGeoCache[key]) hexGeoCache[key] = new THREE.CylinderGeometry(CFG.HEX * 0.945, CFG.HEX * 0.945, h, 6, 1);
+    var w = hexToWorld(t.q, t.r);
+    var mtx = new THREE.Matrix4().makeTranslation(w.x - center.x, h / 2 - 0.55, w.z - center.z);
+    mtx.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 6));
+    (buckets[t.terr] = buckets[t.terr] || []).push({ geo: hexGeoCache[key], m: mtx });
+  });
+  Object.keys(buckets).forEach(function (k) {
+    mergeIndexed(buckets[k]).forEach(function (part) {
+      var mesh = new THREE.Mesh(part.geo, MAT.tile[k][part.mi] || MAT.tile[k][1]);
+      mesh.receiveShadow = true;
+      tileGroup.add(mesh);
+      tileMeshes.push(mesh);
+    });
+  });
+}
+
+function buildFogMeshes(center) {
+  var geo = new THREE.CylinderGeometry(CFG.HEX * 0.955, CFG.HEX * 0.955, 0.14, 6, 1);
+  fogDark = new THREE.InstancedMesh(geo, MAT.fogDark, G.map.tiles.length);
+  fogDim = new THREE.InstancedMesh(geo, MAT.fogDim, G.map.tiles.length);
+  fogDark.count = 0; fogDim.count = 0;
+  fogDark.frustumCulled = false; fogDim.frustumCulled = false;
+  tileGroup.add(fogDark); tileGroup.add(fogDim);
+  updateFogMeshes();
+}
+
+function updateFogMeshes() {
+  if (!fogDark || !G.worldCenter) return;
+  var center = G.worldCenter;
+  var mtx = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6);
+  var pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  var nd = 0, nm = 0;
+  G.map.tiles.forEach(function (t) {
+    var k = hexKey(t.q, t.r);
+    var ex = G.fog.explored[k], vis = G.fog.visible[k];
+    if (ex && vis) return;
+    var w = hexToWorld(t.q, t.r);
+    pos.set(w.x - center.x, tileTopY(t) + 0.08, w.z - center.z);
+    mtx.compose(pos, q, sc);
+    if (!ex) fogDark.setMatrixAt(nd++, mtx); else fogDim.setMatrixAt(nm++, mtx);
+  });
+  fogDark.count = nd; fogDim.count = nm;
+  fogDark.instanceMatrix.needsUpdate = true; fogDim.instanceMatrix.needsUpdate = true;
+}
+
+function buildDecor(center) {
+  var forests = [], hills = [], plains = [], special = [];
+  G.map.tiles.forEach(function (t) {
+    if (t.terr === 'forest') forests.push(t);
+    else if (t.terr === 'hills') hills.push(t);
+    else if (t.terr === 'plain' && !t.city) plains.push(t);
+    else if (t.terr === 'ice' || t.terr === 'lava' || t.terr === 'desert') special.push(t);
+  });
+
+  var treeGeo = new THREE.ConeGeometry(0.6, 1.9, 6);
+  var trunkGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.45, 5);
+  var n = Math.max(1, forests.length * 2);
+  var trees = new THREE.InstancedMesh(treeGeo, MAT.tree, n);
+  var trunks = new THREE.InstancedMesh(trunkGeo, MAT.trunk, n);
+  trees.count = n; trunks.count = n;
+  var mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
+  var idx = 0;
+  forests.forEach(function (t) {
+    var w = hexToWorld(t.q, t.r), y = tileTopY(t);
+    for (var k = 0; k < 2; k++) {
+      var s = rnd(0.72, 1.12);
+      pos.set(w.x - center.x + rnd(-0.7, 0.7), y + 0.95 * s, w.z - center.z + rnd(-0.7, 0.7));
+      sc.set(s, s, s); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(0, 6.28));
+      mtx.compose(pos, q, sc); trees.setMatrixAt(idx, mtx);
+      pos.y = y + 0.22 * s; mtx.compose(pos, q, sc); trunks.setMatrixAt(idx, mtx);
+      idx++;
+    }
+  });
+  trees.instanceMatrix.needsUpdate = true; trunks.instanceMatrix.needsUpdate = true;
+  trees.castShadow = true;
+  decorGroup.add(trees); decorGroup.add(trunks);
+
+  var rockGeo = new THREE.ConeGeometry(0.6, 0.9, 5);
+  var rocks = new THREE.InstancedMesh(rockGeo, MAT.rock, Math.max(1, hills.length));
+  rocks.count = hills.length;
+  var ri2 = 0;
+  hills.forEach(function (t) {
+    var w = hexToWorld(t.q, t.r), s = rnd(0.85, 1.3);
+    pos.set(w.x - center.x + rnd(-0.35, 0.35), tileTopY(t) + 0.42 * s, w.z - center.z + rnd(-0.35, 0.35));
+    sc.set(s, s * rnd(0.8, 1.3), s); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(0, 6.28));
+    mtx.compose(pos, q, sc); rocks.setMatrixAt(ri2++, mtx);
+  });
+  rocks.instanceMatrix.needsUpdate = true;
+  rocks.castShadow = true;
+  decorGroup.add(rocks);
+
+  var bladeGeo = new THREE.ConeGeometry(0.07, 0.4, 4);
+  var gn = Math.max(1, plains.length * 3);
+  var grass = new THREE.InstancedMesh(bladeGeo, MAT.grass, gn);
+  grass.count = gn;
+  var gi = 0;
+  plains.forEach(function (t) {
+    var w = hexToWorld(t.q, t.r), y = tileTopY(t);
+    for (var k = 0; k < 3; k++) {
+      var s = rnd(0.7, 1.2);
+      pos.set(w.x - center.x + rnd(-0.9, 0.9), y + 0.2 * s, w.z - center.z + rnd(-0.9, 0.9));
+      sc.set(s, s, s); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(0, 6.28));
+      mtx.compose(pos, q, sc); grass.setMatrixAt(gi++, mtx);
+    }
+  });
+  grass.instanceMatrix.needsUpdate = true;
+  decorGroup.add(grass);
+}
+
+/* ---------- города ---------- */
+function buildCities(center) {
+  G.cities.forEach(function (c) { buildCityMesh(c, center); });
+}
+
+function buildCityMesh(c, center) {
+  var g = new THREE.Group();
+  var w = hexToWorld(c.q, c.r);
+  g.position.set(w.x - center.x, 0.34, w.z - center.z);
+  g.userData.cityId = c.id;
+  var mine = c.owner === 'me';
+  var rad = c.ark ? 2.9 : (c.type === 'city' ? 2.2 : 1.5);
+  var disc = new THREE.Mesh(new THREE.CircleGeometry(rad, 28),
+    new THREE.MeshStandardMaterial({ color: c.ark ? 0x2a3348 : (mine ? 0x2f3a4e : 0x3a2530), roughness: 0.95 }));
+  disc.rotation.x = -Math.PI / 2; disc.receiveShadow = true;
+  g.add(disc);
+  var ring = new THREE.Mesh(new THREE.TorusGeometry(rad + 0.03, 0.06, 6, 36),
+    mine ? MAT.gold : new THREE.MeshStandardMaterial({ color: 0xff7a6a, emissive: 0x401010, emissiveIntensity: 0.6 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02;
+  g.add(ring);
+  if (c.ark) g.scale.setScalar(1.3);
+  cityGroup.add(g);
+  c.mesh = g;
+  rebuildCityMesh(c);
+}
+
+function rebuildCityMesh(c) {
+  if (!c.mesh) return;
+  var g = c.mesh;
+  for (var i = g.children.length - 1; i >= 0; i--) {
+    var ch = g.children[i];
+    if (ch.userData.dyn) { g.remove(ch); if (ch.geometry) ch.geometry.dispose(); }
+  }
+  if (c.ark) { buildArkMesh(g); return; }
+  if (c.owner !== 'me') { buildRivalMesh(g, c); return; }
+
+  var h = c.type === 'city' ? 1.15 : 0.7;
+  var pal = new THREE.Mesh(new THREE.BoxGeometry(1.2, h, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xe8e2d0, roughness: 0.7, emissive: 0x2a2418, emissiveIntensity: 0.3 }));
+  pal.position.y = h / 2; pal.castShadow = true; pal.userData.dyn = 1;
+  g.add(pal);
+  var roof = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.5, 4), MAT.gold);
+  roof.position.y = h + 0.25; roof.rotation.y = Math.PI / 4; roof.userData.dyn = 1;
+  g.add(roof);
+
+  var slots = c.maxSlots, radius = c.type === 'city' ? 1.85 : 1.25;
+  for (var s = 0; s < slots; s++) {
+    var ang = (s / slots) * Math.PI * 2 + Math.PI / 8;
+    var sx = Math.cos(ang) * radius, sz = Math.sin(ang) * radius;
+    var slot = c.slots[s];
+    if (!slot) {
+      var pad = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 6),
+        new THREE.MeshStandardMaterial({ color: 0x3a4155, roughness: 1 }));
+      pad.position.set(sx, 0.05, sz); pad.rotation.y = Math.PI / 6; pad.userData.dyn = 1;
+      g.add(pad);
+      continue;
+    }
+    var bh = 0.45 + (slot.lvl || 0) * 0.25;
+    var b = new THREE.Mesh(new THREE.BoxGeometry(0.66, bh, 0.66),
+      new THREE.MeshStandardMaterial({
+        color: BCOL[slot.type] || 0x888888, roughness: 0.7,
+        emissive: new THREE.Color(BCOL[slot.type] || 0x888888).multiplyScalar(0.25), emissiveIntensity: 0.5
+      }));
+    b.position.set(sx, bh / 2 + 0.07, sz); b.rotation.y = ang; b.castShadow = true; b.userData.dyn = 1;
+    g.add(b);
+    var cap = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.3, 4), MAT.gold);
+    cap.position.set(sx, bh + 0.2, sz); cap.rotation.y = ang + Math.PI / 4; cap.userData.dyn = 1;
+    g.add(cap);
+  }
+}
+
+function buildRivalMesh(g, c) {
+  var ai = (c.owner === 'native') ? G.natives[c.nativeIdx] : G.ai[c.aiIdx];
+  if (!ai) ai = { color: 0x8a8a96 };
+  var h = 1.0 + (c.type === 'city' ? 0.4 : 0);
+  var tower = new THREE.Mesh(new THREE.BoxGeometry(1.0, h, 1.0),
+    new THREE.MeshStandardMaterial({ color: ai.color, roughness: 0.8, emissive: 0x200808, emissiveIntensity: 0.45 }));
+  tower.position.y = h / 2; tower.castShadow = true; tower.userData.dyn = 1;
+  g.add(tower);
+  for (var k = 0; k < 3; k++) {
+    var a = k * 2.1, sh = 0.5;
+    var side = new THREE.Mesh(new THREE.BoxGeometry(0.5, sh, 0.5),
+      new THREE.MeshStandardMaterial({ color: ai.color, roughness: 0.9 }));
+    side.position.set(Math.cos(a) * 0.95, sh / 2, Math.sin(a) * 0.95); side.castShadow = true; side.userData.dyn = 1;
+    g.add(side);
+  }
+}
+
+function buildArkMesh(g) {
+  var hullMat = new THREE.MeshStandardMaterial({ color: 0xc2cee0, roughness: 0.35, metalness: 0.55, emissive: 0x1a2436, emissiveIntensity: 0.6 });
+  var darkMat = new THREE.MeshStandardMaterial({ color: 0x2c3547, roughness: 0.8 });
+  var hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 1.25), hullMat);
+  hull.position.y = 0.75; hull.castShadow = true; hull.userData.dyn = 1; g.add(hull);
+  var nose = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.9, 4), hullMat);
+  nose.rotation.z = -Math.PI / 2; nose.rotation.y = Math.PI / 4;
+  nose.position.set(1.55, 0.75, 0); nose.userData.dyn = 1; g.add(nose);
+  var deck = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.42, 0.9), darkMat);
+  deck.position.set(-0.2, 1.2, 0); deck.castShadow = true; deck.userData.dyn = 1; g.add(deck);
+  var bridge = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.3, 0.6),
+    new THREE.MeshStandardMaterial({ color: 0x6fd0ff, emissive: 0x1a4a70, emissiveIntensity: 0.8, roughness: 0.3 }));
+  bridge.position.set(0.35, 1.52, 0); bridge.userData.dyn = 1; g.add(bridge);
+  var fin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.12), hullMat);
+  fin.position.set(-1.1, 1.15, 0); fin.userData.dyn = 1; g.add(fin);
+  for (var e = 0; e < 3; e++) {
+    var eng = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.42, 8),
+      new THREE.MeshStandardMaterial({ color: 0x2a3446, emissive: 0xff7a3a, emissiveIntensity: 1.2, roughness: 0.5 }));
+    eng.rotation.z = Math.PI / 2;
+    eng.position.set(-1.42, 0.7, (e - 1) * 0.38);
+    eng.userData.dyn = 1; g.add(eng);
+  }
+  for (var l = 0; l < 4; l++) {
+    var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 6), darkMat);
+    var lx = (l < 2 ? -0.75 : 0.75), lz = (l % 2 ? -0.5 : 0.5);
+    leg.position.set(lx, 0.3, lz); leg.rotation.z = lx > 0 ? 0.18 : -0.18; leg.userData.dyn = 1; g.add(leg);
+  }
+  var slots = g.userData.citySlots;
+}
+
+/* ---------- юниты ---------- */
+function humanRig(u) {
+  var g = new THREE.Group();
+  var mine = u.side === 'me';
+  var cloth = mine ? (u.type === 'colonist' ? 0x62c07a : (u.type === 'scout' ? 0x8ad0ff : (u.type === 'engineer' ? 0xd0a050 : 0x3f86e0))) : 0xd24a4a;
+  var clothMat = new THREE.MeshStandardMaterial({ color: cloth, roughness: 0.62, metalness: 0.15 });
+  var skinMat = new THREE.MeshStandardMaterial({ color: 0xf0cfa8, roughness: 0.95 });
+  var metalMat = new THREE.MeshStandardMaterial({ color: 0xc8d2de, roughness: 0.35, metalness: 0.75 });
+  var darkMat = new THREE.MeshStandardMaterial({ color: 0x2a3446, roughness: 0.95 });
+
+  var legL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.5, 0.17), darkMat);
+  legL.position.set(-0.14, 0.25, 0); legL.castShadow = true; g.add(legL);
+  var legR = legL.clone(); legR.position.x = 0.14; g.add(legR);
+  var bootL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.28), darkMat);
+  bootL.position.set(-0.14, 0.07, 0.05); g.add(bootL);
+  var bootR = bootL.clone(); bootR.position.x = 0.14; g.add(bootR);
+
+  var torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.52, 0.32), clothMat);
+  torso.position.y = 0.76; torso.castShadow = true; g.add(torso);
+  var belt = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.1, 0.36), darkMat);
+  belt.position.y = 0.54; g.add(belt);
+  var shL = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), metalMat);
+  shL.position.set(-0.29, 0.96, 0); g.add(shL);
+  var shR = shL.clone(); shR.position.x = 0.29; g.add(shR);
+
+  var armL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.12), clothMat);
+  armL.position.set(-0.32, 0.74, 0); g.add(armL);
+  var armR = armL.clone(); armR.position.x = 0.32; g.add(armR);
+
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), skinMat);
+  head.position.y = 1.16; head.castShadow = true; g.add(head);
+  var helm = new THREE.Mesh(new THREE.SphereGeometry(0.215, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), metalMat);
+  helm.position.y = 1.19; g.add(helm);
+  var crest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.28), clothMat);
+  crest.position.y = 1.38; g.add(crest);
+  var visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.09, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.4, metalness: 0.4 }));
+  visor.position.set(0, 1.17, 0.17); g.add(visor);
+
+  var cape = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.6),
+    new THREE.MeshStandardMaterial({ color: cloth, roughness: 0.9, side: THREE.DoubleSide }));
+  cape.position.set(0, 0.78, -0.19); g.add(cape);
+
+  var weapon = null;
+  if (u.type === 'sniper') {
+    weapon = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.72), metalMat);
+    weapon.position.set(0.36, 0.86, 0.16); weapon.rotation.x = -0.25; g.add(weapon);
+  } else if (u.type === 'colonist') {
+    weapon = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.2),
+      new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 1 }));
+    weapon.position.set(0, 0.8, -0.3); g.add(weapon);
+  } else if (u.type === 'engineer') {
+    weapon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.42), metalMat);
+    weapon.position.set(0.38, 0.9, 0.06); g.add(weapon);
+  } else if (u.type === 'scout') {
+    weapon = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6),
+      new THREE.MeshStandardMaterial({ color: 0x8a7a5a }));
+    weapon.position.set(0.36, 0.62, 0); weapon.rotation.z = 0.2; g.add(weapon);
+  } else {
+    var shield = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10), clothMat);
+    shield.rotation.z = Math.PI / 2; shield.position.set(-0.38, 0.72, 0.06); g.add(shield);
+    weapon = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.05), metalMat);
+    weapon.position.set(0.4, 0.78, 0.04); weapon.rotation.z = -0.15; g.add(weapon);
+  }
+
+  var base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.07, 14),
+    new THREE.MeshStandardMaterial({ color: mine ? 0x2f6fd0 : 0xb03a3a, emissive: mine ? 0x102040 : 0x300808, emissiveIntensity: 0.8 }));
+  base.position.y = 0.04; g.add(base);
+
+  var barBg = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.22), new THREE.MeshBasicMaterial({ color: 0x0b1220 }));
+  barBg.position.y = 1.7; g.add(barBg);
+  var bar = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.15), new THREE.MeshBasicMaterial({ color: mine ? 0x66e08a : 0xff7a6a }));
+  bar.position.set(0, 1.7, 0.012); g.add(bar);
+  g.userData.bar = bar;
+  g.userData.parts = { legL: legL, legR: legR, bootL: bootL, bootR: bootR, armL: armL, armR: armR, torso: torso, head: head, cape: cape, weapon: weapon };
+  return g;
+}
+
+function syncUnits() {
+  if (unitGroup) clearGroup(unitGroup);
+  unitGroup = new THREE.Group();
+  scene.add(unitGroup);
+  var center = G.worldCenter;
+  var all = G.units.concat(G.raiders || []);
+  all.forEach(function (u) {
+    var w = hexToWorld(u.q, u.r);
+    var m = humanRig(u);
+    var t = G.map.map[hexKey(u.q, u.r)] || { terr: 'plain', v: 0.5 };
+    m.position.set(w.x - center.x, tileTopY(t) + 0.03, w.z - center.z);
+    m.rotation.y = u.face || 0;
+    m.userData.unit = u;
+    var k = clamp(u.hp / u.maxHp, 0.05, 1);
+    if (m.userData.bar) { m.userData.bar.scale.x = k; m.userData.bar.position.x = -(1 - k) * 0.58; }
+    unitGroup.add(m);
+    u.mesh = m;
+  });
+  applyFogToUnits();
+  if (selUnit) drawHighlights();
+}
+
+function applyFogToUnits() {
+  (G.raiders || []).forEach(function (u) {
+    if (u.mesh) u.mesh.visible = !!G.fog.visible[hexKey(u.q, u.r)];
+  });
+  G.cities.forEach(function (c) {
+    if (c.owner !== 'me' && c.mesh) c.mesh.visible = !!G.fog.explored[hexKey(c.q, c.r)];
+  });
+}
+
+function tickUnits(dt) {
+  if (!G) return;
+  var all = G.units.concat(G.raiders || []);
+  all.forEach(function (u) {
+    if (!u.mesh) return;
+    var parts = u.mesh.userData.parts || {};
+    if (u.anim) {
+      u.anim.t += dt / u.anim.dur;
+      var k = clamp(u.anim.t, 0, 1);
+      var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      var center = G.worldCenter;
+      var fx = hexToWorld(u.anim.fq, u.anim.fr), tx = hexToWorld(u.anim.tq, u.anim.tr);
+      u.mesh.position.x = (fx.x - center.x) + (tx.x - fx.x) * e;
+      u.mesh.position.z = (fx.z - center.z) + (tx.z - fx.z) * e;
+      var t = G.map.map[hexKey(u.anim.tq, u.anim.tr)];
+      u.mesh.position.y = tileTopY(t || { terr: 'plain', v: 0.5 }) + 0.03;
+      var dir = Math.atan2(tx.x - fx.x, tx.z - fx.z);
+      u.face = dir; u.mesh.rotation.y = dir;
+      var ph = clock * 12;
+      if (parts.legL) {
+        parts.legL.rotation.x = Math.sin(ph) * 0.75;
+        parts.legR.rotation.x = -Math.sin(ph) * 0.75;
+        if (parts.bootL) { parts.bootL.position.z = 0.05 + Math.sin(ph) * 0.12; parts.bootR.position.z = 0.05 - Math.sin(ph) * 0.12; }
+        if (parts.armL) { parts.armL.rotation.x = -Math.sin(ph) * 0.55; parts.armR.rotation.x = Math.sin(ph) * 0.55; }
+        u.mesh.position.y += Math.abs(Math.sin(ph)) * 0.05;
+      }
+      if (k >= 1) u.anim = null;
+    } else {
+      var idle = Math.sin(clock * 2 + (u.q + u.r)) * 0.012;
+      if (parts.torso) parts.torso.scale.y = 1 + idle;
+      if (parts.head) parts.head.position.y = 1.16 + idle * 0.6;
+      if (parts.cape) parts.cape.rotation.x = -0.12 + Math.sin(clock * 1.6 + u.q) * 0.07;
+      if (parts.legL) { parts.legL.rotation.x *= 0.86; parts.legR.rotation.x *= 0.86; }
+      if (parts.armL) { parts.armL.rotation.x *= 0.86; parts.armR.rotation.x *= 0.86; }
+      if (parts.weapon) parts.weapon.rotation.z = (u.type === 'inf' ? -0.15 : 0) + Math.sin(clock * 1.4 + u.r) * 0.06;
+    }
+    if (u.mesh.userData.bar) u.mesh.userData.bar.rotation.y = Math.PI / 4 - u.mesh.rotation.y;
+    if (u.hitT > 0) {
+      u.hitT -= dt;
+      var s2 = 1 + Math.sin(u.hitT * 40) * 0.08;
+      u.mesh.scale.set(s2, s2, s2);
+      if (u.hitT <= 0) u.mesh.scale.set(1, 1, 1);
+    }
+  });
+}
+
+/* ---------- жизнь мира ---------- */
+function buildSkyLife(center) {
+  var wingMat = new THREE.MeshStandardMaterial({ color: 0x2a3446, roughness: 0.9, side: THREE.DoubleSide });
+  for (var i = 0; i < 4; i++) {
+    var b = new THREE.Group();
+    var wl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.18), wingMat);
+    var wr = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.18), wingMat);
+    wl.position.x = -0.26; wr.position.x = 0.26;
+    b.add(wl); b.add(wr);
+    b.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 5), wingMat));
+    b.userData = { wl: wl, wr: wr, r: rnd(4, 10), y: rnd(7, 11), a: rnd(0, 6.28), sp: rnd(0.12, 0.3) * (Math.random() < 0.5 ? -1 : 1) };
+    lifeGroup.add(b); BIRDS.push(b);
+  }
+  for (var k = 0; k < 3; k++) {
+    var cands = G.map.tiles.filter(function (t) { return (t.terr === 'plain' || t.terr === 'desert') && !t.city; });
+    if (!cands.length) break;
+    var st = pick(cands);
+    var deer = makeDeer();
+    var w = hexToWorld(st.q, st.r);
+    deer.position.set(w.x - center.x, tileTopY(st) + 0.02, w.z - center.z);
+    deer.userData = { q: st.q, r: st.r, tx: w.x - center.x, tz: w.z - center.z, wait: rnd(0, 3), legPh: rnd(0, 6) };
+    lifeGroup.add(deer); ANIMALS.push(deer);
+  }
+  var cloudMat = new THREE.MeshBasicMaterial({ map: makeRadialTex('rgba(0,0,0,0.26)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false });
+  for (var c2 = 0; c2 < 3; c2++) {
+    var cl = new THREE.Mesh(new THREE.PlaneGeometry(rnd(16, 24), rnd(12, 18)), cloudMat);
+    cl.rotation.x = -Math.PI / 2;
+    cl.position.set(rnd(-16, 16), 6.5, rnd(-14, 14));
+    cl.userData = { sp: rnd(0.25, 0.55) };
+    lifeGroup.add(cl); CLOUDS.push(cl);
+  }
+}
+
+function makeDeer() {
+  var g = new THREE.Group();
+  var mat = new THREE.MeshStandardMaterial({ color: 0x9a6b45, roughness: 0.95, flatShading: true });
+  var body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.24), mat);
+  body.position.y = 0.32; body.castShadow = true; g.add(body);
+  var neck = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.12), mat);
+  neck.position.set(0.2, 0.5, 0); g.add(neck);
+  var head = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.13), mat);
+  head.position.set(0.3, 0.6, 0); g.add(head);
+  var legs = [];
+  [[-0.14, 0.08], [0.14, 0.08], [-0.14, -0.08], [0.14, -0.08]].forEach(function (p) {
+    var l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.06), mat);
+    l.position.set(p[0], 0.12, p[1]); g.add(l); legs.push(l);
+  });
+  g.userData.legs = legs;
+  return g;
+}
+
+function makeRadialTex(inner, outer) {
+  var c = document.createElement('canvas');
+  c.width = c.height = 128;
+  var g = c.getContext('2d');
+  var grd = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  grd.addColorStop(0, inner); grd.addColorStop(1, outer);
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+function tickWorld(dt) {
+  if (!G || !G.worldCenter) return;
+  var center = G.worldCenter;
+  for (var i = 0; i < BIRDS.length; i++) {
+    var b = BIRDS[i], d = b.userData;
+    d.a += d.sp * dt;
+    b.position.x = Math.cos(d.a) * d.r;
+    b.position.z = Math.sin(d.a) * d.r;
+    b.position.y = d.y + Math.sin(clock * 0.8 + i) * 0.6;
+    b.rotation.y = -d.a + (d.sp > 0 ? Math.PI : 0);
+    var flap = Math.sin(clock * 9 + i) * 0.7;
+    d.wl.rotation.z = flap; d.wr.rotation.z = -flap;
+  }
+  for (var k = 0; k < ANIMALS.length; k++) {
+    var a = ANIMALS[k], ua = a.userData;
+    a.visible = !!G.fog.explored[hexKey(ua.q, ua.r)];
+    var dx = ua.tx - a.position.x, dz = ua.tz - a.position.z;
+    var dist = Math.hypot(dx, dz);
+    if (dist > 0.06) {
+      var sp = 0.55 * dt;
+      a.position.x += dx / dist * Math.min(sp, dist);
+      a.position.z += dz / dist * Math.min(sp, dist);
+      a.rotation.y = Math.atan2(dx, dz);
+      ua.legPh += dt * 9;
+      if (a.userData.legs) a.userData.legs.forEach(function (l, li) { l.rotation.x = Math.sin(ua.legPh + li * 1.6) * 0.5; });
+    } else {
+      ua.wait -= dt;
+      if (ua.wait <= 0) {
+        ua.wait = rnd(1.5, 4);
+        var nbs = NB.map(function (d2) { return G.map.map[hexKey(ua.q + d2[0], ua.r + d2[1])]; })
+          .filter(function (t) { return t && t.terr !== 'water' && t.terr !== 'mountain' && !t.city; });
+        if (nbs.length) {
+          var nt = pick(nbs);
+          ua.q = nt.q; ua.r = nt.r;
+          var w = hexToWorld(nt.q, nt.r);
+          ua.tx = w.x - center.x + rnd(-0.4, 0.4);
+          ua.tz = w.z - center.z + rnd(-0.4, 0.4);
+        }
+      }
+    }
+  }
+  for (var c = 0; c < CLOUDS.length; c++) {
+    var cl = CLOUDS[c];
+    cl.position.x += cl.userData.sp * dt;
+    if (cl.position.x > 24) cl.position.x = -24;
+  }
+  if (MAT.tree.userData.shader) MAT.tree.userData.shader.uniforms.uTime.value = clock;
+  if (MAT.grass.userData.shader) MAT.grass.userData.shader.uniforms.uTime.value = clock;
+}
+
+/* ---------- подсветка ---------- */
+function drawHighlights() {
+  if (hlGroup) { clearGroup(hlGroup); hlGroup = null; }
+  if (!selUnit) return;
+  hlGroup = new THREE.Group();
+  var center = G.worldCenter;
+  reachTiles = reachable(selUnit);
+  reachTiles.forEach(function (t) {
+    var w = hexToWorld(t.q, t.r);
+    var ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.02, 6),
+      new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6;
+    ring.position.set(w.x - center.x, tileTopY(t) + 0.06, w.z - center.z);
+    hlGroup.add(ring);
+  });
+  var sw = hexToWorld(selUnit.q, selUnit.r);
+  var st = G.map.map[hexKey(selUnit.q, selUnit.r)] || { terr: 'plain', v: 0.5 };
+  var sel = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.14, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffd479, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
+  sel.rotation.x = -Math.PI / 2; sel.rotation.z = Math.PI / 6;
+  sel.position.set(sw.x - center.x, tileTopY(st) + 0.09, sw.z - center.z);
+  hlGroup.add(sel);
+  scene.add(hlGroup);
+}
+
+/* ---------- подписи ---------- */
+function updateLabels() {
+  if (!G || !G.map || !G.worldCenter) return;
+  if (!labelEls.cityEls) labelEls.cityEls = [];
+  var center = G.worldCenter;
+  var list = G.cities.filter(function (c) { return c.owner === 'me' || G.fog.explored[hexKey(c.q, c.r)]; });
+  while (labelEls.cityEls.length < list.length) {
+    var el = document.createElement('div');
+    el.className = 'lbl me';
+    $('labels').appendChild(el);
+    labelEls.cityEls.push(el);
+  }
+  labelEls.cityEls.forEach(function (el, i) {
+    var c = list[i];
+    if (!c) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.className = 'lbl ' + (c.owner === 'me' ? 'me' : (c.owner === 'auto' ? 'auto' : 'foe'));
+    var w = hexToWorld(c.q, c.r);
+    var p = project(new THREE.Vector3(w.x - center.x, c.ark ? 4.3 : 3.3, w.z - center.z));
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    if (c.ark) el.textContent = '🚀 КОВЧЕГ · ' + Math.round(c.hp) + '/' + c.maxHp;
+    else if (c.owner === 'me') el.textContent = (c.type === 'city' ? '🏙 ' : '⛺ ') + c.name + ' · ' + Math.round(c.hp);
+    else if (c.owner === 'auto') el.textContent = '🏳 ' + c.name + ' · автономия';
+    else el.textContent = '🏴 ' + c.name;
+  });
+}
+
+function project(v) {
+  var p = v.clone().project(camera);
+  return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight };
+}
+
+/* ---------- тап ---------- */
+var mouseNDC = new THREE.Vector2();
+function screenToTile(x, y) {
+  mouseNDC.x = (x / window.innerWidth) * 2 - 1;
+  mouseNDC.y = -(y / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouseNDC, camera);
+  var ray = raycaster.ray;
+  var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  var hit = new THREE.Vector3();
+  var best = null, bestY = -1e9;
+  for (var i = 0; i < G.map.tiles.length; i++) {
+    var t = G.map.tiles[i];
+    var top = tileTopY(t);
+    plane.constant = -top;
+    if (!ray.intersectPlane(plane, hit)) continue;
+    var h = worldToHex(hit.x + G.worldCenter.x, hit.z + G.worldCenter.z);
+    if (h.q === t.q && h.r === t.r && top > bestY) { bestY = top; best = t; }
+  }
+  return best;
+}
+
+function unitAt(q, r) {
+  var all = G.units.concat(G.raiders || []);
+  for (var i = 0; i < all.length; i++) if (all[i].q === q && all[i].r === r) return all[i];
+  return null;
+}
+function cityAt(q, r) {
+  for (var i = 0; i < G.cities.length; i++) if (G.cities[i].q === q && G.cities[i].r === r) return G.cities[i];
+  return null;
+}
+
+function handleTap(x, y) {
+  if (!G || G.paused) return;
+  var t = screenToTile(x, y);
+  if (!t) { selectUnit(null); return; }
+  if (G.arkMoveMode) { tryArkMove(t); return; }
+  var c = cityAt(t.q, t.r);
+  if (c) {
+    if (selUnit && c.owner !== 'me' && hexDist(selUnit, c) <= attackRange(selUnit)) {
+      attackCity(selUnit, c); selectUnit(null); return;
+    }
+    if (c.owner === 'me') openCity(c.id);
+    else if (c.owner === 'auto') toast('🏳 ' + c.name + ' — автономия. Присылает дань.');
+    else toast('🏴 ' + c.name + ' · прочность ' + Math.round(c.hp) + ' — бери штурмом');
+    return;
+  }
+  if (!G.fog.explored[hexKey(t.q, t.r)]) { toast('🌫 Не разведано'); return; }
+
+  var u = unitAt(t.q, t.r);
+  if (selUnit) {
+    if (u && u.side !== 'me' && u !== selUnit) {
+      if (hexDist(selUnit, u) <= attackRange(selUnit)) { attack(selUnit, u); selectUnit(null); return; }
+    }
+    if (!u && reachTiles.some(function (rt) { return rt.q === t.q && rt.r === t.r; })) {
+      moveUnit(selUnit, t); return;
+    }
+  }
+  if (u && u.side === 'me') { selectUnit(u); return; }
+  if (u && u.side === 'foe') {
+    toast('⚔️ ' + UNITS[u.type].name + ' врага: ' + u.hp + '/' + u.maxHp + ' HP');
+    selectUnit(null); return;
+  }
+  selectUnit(null);
+  openTile(t);
+}
+
+function selectUnit(u) {
+  selUnit = u;
+  drawHighlights();
+  updateUnitBar();
+}
+
+function floatAt(pos, text, color) {
+  var el = document.createElement('div');
+  el.className = 'lbl fx';
+  el.textContent = text;
+  el.style.color = color || '#fff';
+  el.style.transition = 'transform 1s ease-out, opacity 1s';
+  $('labels').appendChild(el);
+  var p = project(pos);
+  el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+  requestAnimationFrame(function () { el.style.transform = 'translate(-50%,-240%)'; el.style.opacity = '0'; });
+  setTimeout(function () { el.remove(); }, 1100);
+}
+
+function spawnFx(target, dmg) {
+  if (!target.mesh) return;
+  target.hitT = 0.25;
+  floatAt(target.mesh.position.clone().setY(target.mesh.position.y + 2.0), '−' + dmg, '#ff9a9a');
+}
+/* ================= КОВЧЕГ — игра ================= */
+var citySeq = 0;
+
+function newGame(planetIdx, campaign) {
+  citySeq = 0;
+  G = {
+    turn: 1, planetIdx: planetIdx || 0,
+    campaign: campaign || [planetIdx || 0],
+    res: { energy: 70, matter: 45, food: 30, sci: 0, infl: 6, fuel: 26 },
+    legacy: 0, edicts: [], techs: [], research: null,
+    cities: [], units: [], raiders: [],
+    ai: [{ name: 'Легион Стигий', color: 0xc0453a, icon: '🔻', trust: -20, power: 0, defeated: false }],
+    natives: [
+      { id: 'verd', name: 'Верданы', icon: '🌿', color: 0x62c07a, trust: 12 },
+      { id: 'ash', name: 'Ашкины', icon: '🔥', color: 0xd08a3a, trust: -12 }
+    ],
+    fog: { explored: {}, visible: {} },
+    beacon: false, launched: false, paused: false, hintStep: 0,
+    arkMoveMode: false, log: []
+  };
+  G.map = generateMap(planet());
+
+  var s = G.map.start;
+  G.worldCenter = hexToWorld(s.q, s.r);
+  var ark = makeCity({ q: s.q, r: s.r }, 'me', 'КОВЧЕГ');
+  ark.ark = true; ark.type = 'ark'; ark.maxSlots = 3; ark.slots = [null, null, null];
+  ark.hp = 220; ark.maxHp = 220; ark.pop = 2; ark.foodStore = 0; ark.radius = 3;
+  G.cities.push(ark);
+  G.arkId = ark.id;
+
+  var free = freeAdjacent(s.q, s.r);
+  G.units.push(makeUnit('colonist', free ? free.q : s.q, free ? free.r : s.r));
+  var f2 = freeAdjacent(s.q, s.r);
+  if (f2) G.units.push(makeUnit('scout', f2.q, f2.r));
+  var f3 = freeAdjacent(s.q, s.r);
+  if (f3) G.units.push(makeUnit('inf', f3.q, f3.r));
+
+  var rs = G.map.rivalStart;
+  var rc = makeCity({ q: rs.q, r: rs.r }, 'ai', 'Стигий-1');
+  rc.aiIdx = 0; rc.type = 'city'; rc.maxSlots = 4; rc.slots = [{ type: 'gen', lvl: 1 }, { type: 'barrack', lvl: 1 }];
+  rc.hp = 160; rc.maxHp = 160; rc.pop = 3;
+  G.cities.push(rc);
+
+  var nativesTiles = G.map.tiles.filter(function (t) {
+    return t.terr === 'forest' && !t.city && hexDist(t, s) > 4 && hexDist(t, rs) > 3;
+  });
+  var n1 = nativesTiles[0] || G.map.tiles[10];
+  var nc = makeCity({ q: n1.q, r: n1.r }, 'native', 'Роща Верданов');
+  nc.nativeIdx = 0; nc.type = 'outpost'; nc.maxSlots = 0; nc.slots = []; nc.hp = 80; nc.maxHp = 80; nc.pop = 2;
+  G.cities.push(nc);
+  var n2t = G.map.tiles.filter(function (t) {
+    return t.terr === 'hills' && !t.city && hexDist(t, s) > 5;
+  })[0];
+  if (n2t) {
+    var nc2 = makeCity({ q: n2t.q, r: n2t.r }, 'native', 'Стойбище Ашкинов');
+    nc2.nativeIdx = 1; nc2.type = 'outpost'; nc2.maxSlots = 0; nc2.slots = []; nc2.hp = 80; nc2.maxHp = 80; nc2.pop = 2;
+    G.cities.push(nc2);
+  }
+
+  recomputeFog();
+  initMaterials();
+  buildWorld();
+  updateHUD();
+  if (planetIdx === 0 && !campaign) showIntro();
+}
+
+function makeCity(pos, owner, name) {
+  return {
+    id: ++citySeq, q: pos.q, r: pos.r, owner: owner, name: name,
+    type: 'outpost', maxSlots: 2, slots: [null, null], hp: 100, maxHp: 100,
+    pop: 1, foodStore: 0, ark: false
+  };
+}
+
+function makeUnit(type, q, r) {
+  var U = UNITS[type];
+  var hp = Math.round(U.hp * (planetMod().hp || 1)) + edictAdd('hp');
+  return {
+    type: type, side: 'me', q: q, r: r, hp: hp, maxHp: hp,
+    atk: U.atk, armor: U.armor, range: U.range,
+    move: Math.round(U.move * (planetMod().move || 1)) + (hasTech('logistics') ? 1 : 0),
+    mp: U.move, face: 0, anim: null, hitT: 0
+  };
+}
+
+function freeAdjacent(q, r) {
+  var order = shuffle(NB);
+  for (var i = 0; i < order.length; i++) {
+    var nq = q + order[i][0], nr = r + order[i][1];
+    var t = G.map.map[hexKey(nq, nr)];
+    if (!t) continue;
+    if (t.terr === 'water' || t.terr === 'mountain') continue;
+    if (unitAt(nq, nr) || cityAt(nq, nr)) continue;
+    return { q: nq, r: nr };
+  }
+  return null;
+}
+
+function myCities() { return G.cities.filter(function (c) { return c.owner === 'me'; }); }
+function myArk() { return G.cities.filter(function (c) { return c.ark; })[0]; }
+function autonomies() { return G.cities.filter(function (c) { return c.owner === 'auto'; }); }
+
+function edictAdd(k) {
+  var v = 0;
+  G.edicts.forEach(function (id) {
+    var e = EDICTS.filter(function (x) { return x.id === id; })[0];
+    if (e && e.add && e.add[k]) v += e.add[k];
+  });
+  return v;
+}
+function edictMod(k) {
+  var v = 1;
+  G.edicts.forEach(function (id) {
+    var e = EDICTS.filter(function (x) { return x.id === id; })[0];
+    if (e && e.mod && e.mod[k] !== undefined) {
+      if (k === 'upkeep') v += e.mod[k]; else v *= e.mod[k];
+    }
+  });
+  return v;
+}
+function hasTech(t) { return G.techs.indexOf(t) >= 0; }
+
+/* ---------- экономика ---------- */
+function cityMult(c) {
+  if (c.ark) return 1.4;
+  var ark = myArk();
+  if (!ark) return 1;
+  var d = hexDist(c, ark);
+  if (d <= CFG.ARK_R) return 1.4;
+  if (d <= CFG.ARK_R2) return 1.0;
+  return 0.5;
+}
+
+function cityYields(c) {
+  var y = { energy: 0, matter: 0, food: 0, sci: 0, infl: 0, fuel: 0 };
+  var rad = c.ark ? 3 : (c.type === 'city' ? 2 : 1);
+  G.map.tiles.forEach(function (t) {
+    if (hexDist(t, c) > rad) return;
+    var by = BIOME[t.terr].y;
+    for (var k in by) y[k] += by[k];
+  });
+  (c.slots || []).forEach(function (b) {
+    if (!b) return;
+    var by = BUILD[b.type].y || {};
+    for (var k in by) y[k] += by[k] * (b.lvl || 1);
+  });
+  y.energy += 2;
+  if (c.ark) { y.infl += 1; y.sci += 2; y.matter += 1.5; }
+  var m = cityMult(c);
+  var pm = planetMod();
+  y.energy *= m;
+  y.matter *= m * (pm.matter || 1) * (hasTech('geo') ? 1.5 : 1) * edictMod('matter');
+  y.food *= m * (pm.food || 1) * (hasTech('terraform') ? 1.3 : 1) * edictMod('food');
+  y.sci *= m * (pm.sci || 1) * (hasTech('labs') ? 1.5 : 1);
+  y.fuel *= m * (pm.fuel || 1);
+  y.infl *= m;
+  return y;
+}
+
+function totalYields() {
+  var t = { energy: 2 + edictAdd('energy'), matter: 0, food: 0, sci: 0, infl: 0, fuel: edictAdd('fuel') };
+  myCities().forEach(function (c) {
+    var y = cityYields(c);
+    for (var k in t) t[k] += y[k];
+  });
+  t.sci += myCities().length;
+  t.food -= G.units.length * 0.5;
+  autonomies().forEach(function () {
+    t.matter += 2; t.food += 1; t.energy += 1;
+  });
+  if (hasTech('symbio')) t.infl += 1;
+  var perAutonomy = 0;
+  G.edicts.forEach(function (id) {
+    var e = EDICTS.filter(function (x) { return x.id === id; })[0];
+    if (e && e.per) perAutonomy += e.per;
+  });
+  t.infl += perAutonomy * autonomies().length;
+  t.upkeep = G.units.length * Math.max(0, Math.round(1 * edictMod('upkeep')));
+  return t;
+}
+
+function canPay(cost) {
+  if (!cost) return true;
+  for (var k in cost) if (G.res[k] < cost[k]) return false;
+  return true;
+}
+function pay(cost) {
+  if (!cost) return true;
+  for (var k in cost) { if (G.res[k] < cost[k]) return false; }
+  for (var k2 in cost) G.res[k2] -= cost[k2];
+  return true;
+}
+function costText(cost) {
+  var map = { energy: '⚡', matter: '⬢', food: '🌿', sci: '🔬', infl: '🕊', fuel: '⛽' };
+  var s = [];
+  for (var k in cost) s.push(map[k] + cost[k]);
+  return s.join(' ');
+}
+
+/* ---------- туман ---------- */
+function reveal(q, r, rad) {
+  for (var i = -rad; i <= rad; i++) {
+    for (var j = -rad; j <= rad; j++) {
+      if (Math.abs(i + j) > rad) continue;
+      var k = hexKey(q + i, r + j);
+      if (G.map.map[k]) { G.fog.visible[k] = 1; G.fog.explored[k] = 1; }
+    }
+  }
+}
+
+function recomputeFog() {
+  G.fog.visible = {};
+  myCities().forEach(function (c) { reveal(c.q, c.r, c.ark ? 4 : 3); });
+  G.units.forEach(function (u) { reveal(u.q, u.r, 2 + (UNITS[u.type].sight || 0)); });
+  updateFogMeshes();
+  applyFogToUnits();
+}
+
+/* ---------- ход ---------- */
+function endTurn() {
+  if (!G || G.paused) return;
+  var t = totalYields();
+  G.res.energy += Math.round(t.energy) - (t.upkeep || 0);
+  G.res.matter += Math.round(t.matter);
+  G.res.food += Math.round(t.food);
+  G.res.sci += Math.round(t.sci);
+  G.res.infl += Math.round(t.infl);
+  G.res.fuel += Math.round(t.fuel);
+  if (G.res.energy < 0) G.res.energy = 0;
+
+  myCities().forEach(function (c) {
+    var y = cityYields(c);
+    c.foodStore += y.food - c.pop * 1.0;
+    var need = (8 + 5 * c.pop) * 2.2 * (hasTech('terraform') ? 0.7 : 1) * edictMod('growth');
+    if (c.foodStore >= need) {
+      c.foodStore = 0; c.pop++;
+      toast('👥 ' + c.name + ': население ' + c.pop);
+    }
+    if (c.foodStore < 0) c.foodStore = 0;
+    if (c.ark) { c.hp = Math.min(c.maxHp, c.hp + 4); }
+  });
+
+  G.units.forEach(function (u) { u.mp = u.move; u.anim = null; });
+
+  G.turn++;
+  aiTurn();
+  nativeTurn();
+  raiderTurn();
+  maybeEvent();
+  recomputeFog();
+  updateHUD();
+  if (selUnit) { selUnit = null; drawHighlights(); updateUnitBar(); }
+  saveGame();
+}
+
+/* ---------- строительство ---------- */
+function buildInSlot(cityId, slotIdx, type) {
+  var c = G.cities.filter(function (x) { return x.id === cityId; })[0];
+  if (!c || c.owner !== 'me') return;
+  var B = BUILD[type];
+  if (!pay(B.cost)) { toast('❌ Не хватает: ' + costText(B.cost)); return; }
+  if (c.slots[slotIdx]) { toast('Слот занят'); return; }
+  c.slots[slotIdx] = { type: type, lvl: 1 };
+  if (B.hp) { c.maxHp += B.hp; c.hp += B.hp; }
+  rebuildCityMesh(c);
+  toast('🏗 ' + B.name + ' построен');
+  updateHUD();
+  if (G.sheetKind === 'city') openCity(cityId);
+  saveGame();
+}
+
+function upgradeToCity(cityId) {
+  var c = G.cities.filter(function (x) { return x.id === cityId; })[0];
+  if (!c || c.type !== 'outpost') return;
+  if (!hasTech('colony')) { toast('🔬 Нужна технология «Колонизация»'); return; }
+  var cost = { matter: 60, energy: 30 };
+  if (!pay(cost)) { toast('❌ Не хватает: ' + costText(cost)); return; }
+  c.type = 'city'; c.maxSlots = 5; c.slots = c.slots.concat([null, null, null]);
+  c.maxHp = 160; c.hp = Math.min(160, c.hp + 40);
+  rebuildCityMesh(c);
+  toast('🏙 ' + c.name + ' — теперь город');
+  updateHUD();
+  if (G.sheetKind === 'city') openCity(cityId);
+}
+
+function trainUnit(type) {
+  var U = UNITS[type];
+  if (!pay(U.cost)) { toast('❌ Не хватает: ' + costText(U.cost)); return; }
+  var ark = myArk();
+  var spot = freeAdjacent(ark.q, ark.r);
+  if (!spot) { toast('Нет места рядом с Ковчегом'); return; }
+  var u = makeUnit(type, spot.q, spot.r);
+  G.units.push(u);
+  syncUnits();
+  recomputeFog();
+  toast('⚔️ ' + U.name + ' готов');
+  updateHUD();
+}
+
+function foundCity(unit) {
+  if (!unit || unit.type !== 'colonist') return;
+  var t = G.map.map[hexKey(unit.q, unit.r)];
+  if (!t || t.terr === 'water' || t.terr === 'mountain' || t.terr === 'lava') { toast('Здесь не построить'); return; }
+  if (cityAt(unit.q, unit.r)) { toast('Здесь уже поселение'); return; }
+  var near = G.cities.some(function (c) { return hexDist(c, unit) < 2; });
+  if (near) { toast('Слишком близко к другому поселению'); return; }
+  var cost = { matter: 30, food: 20 };
+  if (!pay(cost)) { toast('❌ Нужно: ' + costText(cost)); return; }
+  var name = NAMES[(G.cities.length * 3) % NAMES.length];
+  var c = makeCity({ q: unit.q, r: unit.r }, 'me', name);
+  G.cities.push(c);
+  buildCityMesh(c, G.worldCenter);
+  removeUnit(unit);
+  toast('⛺ Основано поселение «' + name + '»');
+  recomputeFog();
+  updateHUD();
+  saveGame();
+}
+
+function removeUnit(u) {
+  var i = G.units.indexOf(u);
+  if (i >= 0) G.units.splice(i, 1);
+  if (u.mesh) { u.mesh.parent && u.mesh.parent.remove(u.mesh); u.mesh = null; }
+  if (selUnit === u) { selUnit = null; drawHighlights(); updateUnitBar(); }
+}
+
+/* ---------- движение и бой ---------- */
+function passable(t, u) {
+  if (!t) return false;
+  var b = BIOME[t.terr];
+  if (b.move >= 99) return false;
+  return true;
+}
+function moveCost(t) { return BIOME[t.terr].move; }
+
+function reachable(u) {
+  var out = [], seen = {}, frontier = [{ q: u.q, r: u.r, c: 0 }];
+  seen[hexKey(u.q, u.r)] = 0;
+  while (frontier.length) {
+    var cur = frontier.shift();
+    NB.forEach(function (d) {
+      var nq = cur.q + d[0], nr = cur.r + d[1];
+      var k = hexKey(nq, nr);
+      var t = G.map.map[k];
+      if (!t || seen[k] !== undefined) return;
+      var occ = unitAt(nq, nr);
+      var cst = cur.c + moveCost(t);
+      if (occ || !passable(t, u) || cst > u.mp) return;
+      seen[k] = cst;
+      t.__c = cst;
+      out.push(t);
+      frontier.push({ q: nq, r: nr, c: cst });
+    });
+  }
+  return out;
+}
+
+function moveUnit(u, t) {
+  var dist = hexDist(u, t);
+  var cost = t.__c || dist;
+  if (u.mp <= 0) { toast('Нет хода'); return; }
+  u.anim = { fq: u.q, fr: u.r, tq: t.q, tr: t.r, dur: 0.22 + dist * 0.12, t: 0 };
+  u.q = t.q; u.r = t.r;
+  u.mp = Math.max(0, u.mp - cost);
+  recomputeFog();
+  drawHighlights();
+  updateUnitBar();
+}
+
+function attackRange(u) { return u.range || 1; }
+
+function attack(a, t) {
+  var dmg = Math.max(1, Math.round((a.atk * (hasTech('weapons') ? 1.25 : 1) - (t.armor || 0)) * rnd(0.9, 1.1)));
+  t.hp -= dmg;
+  spawnFx(t, dmg);
+  playHit();
+  if (t.hp <= 0) {
+    if (t.side === 'me') {
+      toast('💀 ' + UNITS[t.type].name + ' погиб');
+      removeUnit(t);
+    } else {
+      var i = G.raiders.indexOf(t);
+      if (i >= 0) G.raiders.splice(i, 1);
+      if (t.mesh) { t.mesh.parent && t.mesh.parent.remove(t.mesh); t.mesh = null; }
+      toast('☠️ Враг уничтожен');
+      G.res.matter += 5;
+    }
+  } else if (t.mesh) {
+    var k = clamp(t.hp / t.maxHp, 0.05, 1);
+    if (t.mesh.userData.bar) { t.mesh.userData.bar.scale.x = k; t.mesh.userData.bar.position.x = -(1 - k) * 0.58; }
+  }
+  a.mp = 0;
+  updateHUD();
+}
+
+function attackCity(u, c) {
+  var mod = hasTech('siege') ? 1.5 : 1;
+  var dmg = Math.max(1, Math.round((u.atk * 0.8 * mod - 2) * rnd(0.9, 1.1)));
+  c.hp -= dmg;
+  toast('💥 ' + c.name + ': −' + dmg);
+  if (c.hp <= 0) {
+    if (c.owner === 'ai' || c.owner === 'native') {
+      captureCity(c);
+    }
+  }
+  u.mp = 0;
+  updateHUD();
+}
+
+function captureCity(c) {
+  if (c.owner === 'ai') {
+    c.owner = 'me'; c.name = 'Трофей-' + (G.cities.length);
+    c.hp = 60; c.maxHp = 120;
+    toast('🏴 Город захвачен!');
+  } else if (c.owner === 'native') {
+    G.natives[c.nativeIdx].trust -= 40;
+    toast('🏴 Стойбище разорено. Доверие ' + G.natives[c.nativeIdx].name + ': ' + G.natives[c.nativeIdx].trust);
+    var idx = G.cities.indexOf(c);
+    if (idx >= 0) G.cities.splice(idx, 1);
+    if (c.mesh) { c.mesh.parent && c.mesh.parent.remove(c.mesh); }
+    return;
+  }
+  rebuildCityMesh(c);
+  updateHUD();
+  recomputeFog();
+  saveGame();
+}
+
+/* ---------- наследие ---------- */
+function legacyValue(c) {
+  var v = 5 + 2 * c.pop + 1.5 * (c.slots || []).filter(Boolean).length + 0.5 * (G.turn - (c.founded || 1)) * 0.5;
+  var monum = (c.slots || []).some(function (s) { return s && s.type === 'monum'; });
+  if (monum) v *= 1.5;
+  return Math.round(v);
+}
+
+function abandonCity(cityId) {
+  var c = G.cities.filter(function (x) { return x.id === cityId; })[0];
+  if (!c || c.ark) return;
+  var pts = legacyValue(c);
+  G.legacy += pts;
+  c.owner = 'auto';
+  c.name = c.name;
+  c.hp = Math.max(40, c.hp);
+  rebuildCityMesh(c);
+  var pool = shuffle(EDICTS.filter(function (e) { return G.edicts.indexOf(e.id) < 0; })).slice(0, 3);
+  if (!pool.length) pool = shuffle(EDICTS).slice(0, 3);
+  G.pendingEdicts = pool;
+  G.pendingLegacy = pts;
+  closeSheet();
+  showEdictChoice(pool, pts);
+  updateHUD();
+  saveGame();
+}
+
+function takeEdict(id) {
+  G.edicts.push(id);
+  var e = EDICTS.filter(function (x) { return x.id === id; })[0];
+  toast('✦ Наследие: ' + e.name);
+  updateHUD();
+  saveGame();
+}
+
+/* ---------- ИИ ---------- */
+function aiTurn() {
+  var ai = G.ai[0];
+  if (ai.defeated) return;
+  ai.power += 1;
+  var rival = G.cities.filter(function (c) { return c.owner === 'ai'; })[0];
+  if (!rival) { ai.defeated = true; return; }
+  if (G.turn % 5 === 0 && G.raiders.length < 3) {
+    var spot = freeAdjacent(rival.q, rival.r);
+    if (spot) {
+      var u = { type: 'inf', side: 'foe', q: spot.q, r: spot.r, hp: 60 + ai.power * 4, maxHp: 60 + ai.power * 4, atk: 14 + ai.power, armor: 2, range: 1, mp: 2, face: 0, anim: null, hitT: 0 };
+      G.raiders.push(u);
+      syncUnits();
+      toast('🔻 Легион Стигий выслал отряд');
+    }
+  }
+}
+
+function raiderTurn() {
+  if (!G.raiders.length) return;
+  G.raiders.forEach(function (r) {
+    var target = null, best = 99;
+    myCities().forEach(function (c) {
+      var d = hexDist(r, c);
+      if (d < best) { best = d; target = c; }
+    });
+    if (!target) return;
+    var moved = false;
+    for (var step = 0; step < 2; step++) {
+      var bestT = null, bestD = best;
+      NB.forEach(function (d) {
+        var nq = r.q + d[0], nr = r.r + d[1];
+        var t = G.map.map[hexKey(nq, nr)];
+        if (!t || !passable(t) || unitAt(nq, nr)) return;
+        var dd = hexDist({ q: nq, r: nr }, target);
+        if (dd < bestD) { bestD = dd; bestT = t; }
+      });
+      if (bestT) {
+        r.anim = { fq: r.q, fr: r.r, tq: bestT.q, tr: bestT.r, dur: 0.5, t: 0 };
+        r.q = bestT.q; r.r = bestT.r; moved = true;
+      }
+    }
+    if (hexDist(r, target) <= 1) {
+      target.hp -= 8;
+      toast('💢 ' + target.name + ' атакован (прочность ' + Math.max(0, Math.round(target.hp)) + ')');
+      if (target.hp <= 0 && !target.ark) {
+        toast('💀 ' + target.name + ' разрушен');
+        var i = G.cities.indexOf(target);
+        if (i >= 0) G.cities.splice(i, 1);
+        if (target.mesh) target.mesh.parent && target.mesh.parent.remove(target.mesh);
+      }
+    }
+  });
+  syncUnits();
+}
+
+function nativeTurn() {
+  G.natives.forEach(function (n, idx) {
+    if (n.trust < -20 && G.turn % 6 === 0) {
+      var camp = G.cities.filter(function (c) { return c.nativeIdx === idx; })[0];
+      if (!camp) return;
+      var spot = freeAdjacent(camp.q, camp.r);
+      if (spot && G.raiders.length < 3) {
+        var u = { type: 'inf', side: 'foe', q: spot.q, r: spot.r, hp: 45, maxHp: 45, atk: 11, armor: 1, range: 1, mp: 2, face: 0, anim: null, hitT: 0 };
+        G.raiders.push(u);
+        toast('🔥 ' + n.name + ' вышли на тропу войны');
+      }
+    }
+  });
+  syncUnits();
+}
+
+/* ---------- дипломатия ---------- */
+function gift(faction) {
+  if (!pay({ infl: 5 })) { toast('❌ Нужно 🕊5'); return; }
+  faction.trust = clamp(faction.trust + 15, -100, 100);
+  toast('🎁 Подарок принят. Доверие: ' + faction.trust);
+  updateHUD();
+}
+
+function pact(faction) {
+  if (!pay({ infl: 10 })) { toast('❌ Нужно 🕊10'); return; }
+  faction.trust = clamp(faction.trust + 10, -100, 100);
+  faction.pact = true;
+  toast('🤝 Пакт подписан. Доверие: ' + faction.trust);
+  updateHUD();
+}
+
+function declareWar(faction) {
+  faction.trust = clamp(faction.trust - 40, -100, 100);
+  faction.pact = false;
+  faction.war = true;
+  toast('⚔️ Война объявлена: ' + faction.name);
+  updateHUD();
+}
+
+function tradeNative(idx) {
+  var n = G.natives[idx];
+  if (n.trust < 0) { toast('Торговля недоступна: доверие ниже 0'); return; }
+  if (G.res.matter < 15) { toast('❌ Нужно ⬢15'); return; }
+  G.res.matter -= 15;
+  G.res.food += 20;
+  toast('🌿 Верданы дали 20 биомассы за 15 материи');
+  updateHUD();
+}
+
+/* ---------- технологии ---------- */
+function researchTech(id) {
+  var T = TECHS[id];
+  if (hasTech(id)) return;
+  var ok = T.req.every(function (r) { return hasTech(r); });
+  if (!ok) { toast('🔒 Сначала: ' + T.req.map(function (r) { return TECHS[r].name; }).join(', ')); return; }
+  if (G.res.sci < T.cost) { toast('❌ Нужно 🔬' + T.cost); return; }
+  G.res.sci -= T.cost;
+  G.techs.push(id);
+  toast('🔬 Открыто: ' + T.name);
+  updateHUD();
+  if (G.sheetKind === 'tech') openTech();
+  saveGame();
+}
+
+/* ---------- события и катаклизмы ---------- */
+function maybeEvent() {
+  if (G.turn % 4 !== 0) return;
+  var list = planet().hazards;
+  var h = pick(list);
+  applyHazard(h);
+}
+
+function applyHazard(h) {
+  var H = HAZARDS[h];
+  if (!H) return;
+  var changed = false;
+  if (h === 'bloom') {
+    var cands = G.map.tiles.filter(function (t) { return t.terr === 'plain' && !t.city; });
+    for (var i = 0; i < 3 && cands.length; i++) {
+      var t = pick(cands); t.terr = 'forest'; changed = true;
+    }
+  } else if (h === 'drought') {
+    var c2 = G.map.tiles.filter(function (t) { return t.terr === 'plain' && !t.city; });
+    for (var j = 0; j < 3 && c2.length; j++) { var t2 = pick(c2); t2.terr = 'desert'; changed = true; }
+  } else if (h === 'eruption') {
+    var c3 = G.map.tiles.filter(function (t) { return t.terr === 'hills' && !t.city; });
+    for (var k = 0; k < 2 && c3.length; k++) { var t3 = pick(c3); t3.terr = 'lava'; changed = true; }
+  } else if (h === 'frost') {
+    var c4 = G.map.tiles.filter(function (t) { return t.terr === 'water'; });
+    for (var l = 0; l < 4 && c4.length; l++) { var t4 = pick(c4); t4.terr = 'ice'; changed = true; }
+  } else if (h === 'meteor') {
+    var c5 = G.map.tiles.filter(function (t) { return !t.city && t.terr !== 'water'; });
+    if (c5.length) {
+      var t5 = pick(c5);
+      G.res.fuel += 12; G.res.matter += 15;
+      floatAt(new THREE.Vector3(hexToWorld(t5.q, t5.r).x - G.worldCenter.x, 1, hexToWorld(t5.q, t5.r).z - G.worldCenter.z), '+12⛽ +15⬢', '#ffe6a0');
+    }
+  } else if (h === 'quake') {
+    myCities().forEach(function (c) { c.hp = Math.max(10, c.hp - 20); });
+  } else if (h === 'spores') {
+    G.units.forEach(function (u) { u.hp = Math.max(1, u.hp - 8); });
+    syncUnits();
+  } else if (h === 'storm' || h === 'blizzard') {
+    G.units.forEach(function (u) { u.mp = 0; });
+  }
+  if (changed) refreshTerrain();
+  toast(H.icon + ' ' + H.name + ': ' + H.desc);
+  updateHUD();
+}
+
+function refreshTerrain() {
+  if (tileGroup) clearGroup(tileGroup);
+  tileGroup = new THREE.Group();
+  scene.add(tileGroup);
+  var base = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({ color: 0x0a1220, roughness: 1 }));
+  base.rotation.x = -Math.PI / 2; base.position.y = -0.7; base.receiveShadow = true;
+  tileGroup.add(base);
+  tileMeshes = [];
+  buildTiles(G.worldCenter);
+  buildFogMeshes(G.worldCenter);
+  if (decorGroup) clearGroup(decorGroup);
+  decorGroup = new THREE.Group();
+  scene.add(decorGroup);
+  buildDecor(G.worldCenter);
+  updateFogMeshes();
+}
+
+/* ---------- кампания ---------- */
+function buildBeacon() {
+  if (G.beacon) return;
+  var cost = { matter: 150, energy: 120, sci: 80 };
+  if (!pay(cost)) { toast('❌ Нужно: ' + costText(cost)); return; }
+  G.beacon = true;
+  toast('🗼 МАЯК готов! Можно лететь дальше.');
+  updateHUD();
+  saveGame();
+}
+
+function nextPlanets() {
+  var avail = PLANETS.map(function (p, i) { return i; }).filter(function (i) { return G.campaign.indexOf(i) < 0; });
+  return shuffle(avail).slice(0, 2);
+}
+
+function launchTo(idx) {
+  var camp = G.campaign.concat([idx]);
+  var legacy = G.legacy, edicts = G.edicts.slice(), techs = G.techs.slice();
+  newGame(idx, camp);
+  G.legacy = legacy; G.edicts = edicts; G.techs = techs;
+  updateHUD();
+  toast('🚀 Высадка: ' + planet().name);
+  saveGame();
+}
+
+/* ---------- сохранение ---------- */
+function saveGame() {
+  try {
+    var data = {
+      turn: G.turn, planetIdx: G.planetIdx, campaign: G.campaign,
+      res: G.res, legacy: G.legacy, edicts: G.edicts, techs: G.techs,
+      cities: G.cities.map(function (c) { return { id: c.id, q: c.q, r: c.r, owner: c.owner, name: c.name, type: c.type, maxSlots: c.maxSlots, slots: c.slots, hp: c.hp, maxHp: c.maxHp, pop: c.pop, foodStore: c.foodStore, ark: c.ark, aiIdx: c.aiIdx, nativeIdx: c.nativeIdx }; }),
+      units: G.units.map(function (u) { return { type: u.type, q: u.q, r: u.r, hp: u.hp, maxHp: u.maxHp }; }),
+      raiders: G.raiders.map(function (u) { return { type: u.type, q: u.q, r: u.r, hp: u.hp, maxHp: u.maxHp, atk: u.atk, armor: u.armor, range: u.range }; }),
+      ai: G.ai, natives: G.natives, beacon: G.beacon,
+      explored: Object.keys(G.fog.explored),
+      map: G.map.tiles.map(function (t) { return t.terr; }),
+      seed: G.map.seed
+    };
+    localStorage.setItem('ark_save_v1', JSON.stringify(data));
+  } catch (e) { }
+}
+
+function loadGame() {
+  try {
+    var raw = localStorage.getItem('ark_save_v1');
+    if (!raw) return false;
+    var d = JSON.parse(raw);
+    newGame(d.planetIdx, d.campaign);
+    G.turn = d.turn; G.res = d.res; G.legacy = d.legacy; G.edicts = d.edicts; G.techs = d.techs;
+    G.ai = d.ai; G.natives = d.natives; G.beacon = d.beacon;
+    G.map.tiles.forEach(function (t, i) { if (d.map[i]) t.terr = d.map[i]; });
+    G.cities = d.cities;
+    G.cities.forEach(function (c) { if (c.ark) G.arkId = c.id; });
+    G.units = d.units.map(function (u) { var m = makeUnit(u.type, u.q, u.r); m.hp = u.hp; m.maxHp = u.maxHp; return m; });
+    G.raiders = d.raiders.map(function (u) {
+      return { type: u.type, side: 'foe', q: u.q, r: u.r, hp: u.hp, maxHp: u.maxHp, atk: u.atk, armor: u.armor, range: u.range, mp: 2, face: 0, anim: null, hitT: 0 };
+    });
+    G.fog.explored = {}; (d.explored || []).forEach(function (k) { G.fog.explored[k] = 1; });
+    G.fog.visible = {};
+    initMaterials();
+    buildWorld();
+    recomputeFog();
+    updateHUD();
+    return true;
+  } catch (e) { return false; }
+}
+
+function hasSave() {
+  try { return !!localStorage.getItem('ark_save_v1'); } catch (e) { return false; }
+}
+/* ================= КОВЧЕГ — интерфейс ================= */
+var RES_ICON = { energy: '⚡', matter: '⬢', food: '🌿', sci: '🔬', infl: '🕊', fuel: '⛽' };
+var RES_NAME = { energy: 'Энергия', matter: 'Материя', food: 'Биомасса', sci: 'Наука', infl: 'Влияние', fuel: 'Топливо' };
+
+/* ---------- звук ---------- */
+var AC = null;
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function beep(freq, dur, type, vol) {
+  var a = ac(); if (!a) return;
+  var o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'square'; o.frequency.value = freq;
+  g.gain.value = vol || 0.05;
+  o.connect(g); g.connect(a.destination);
+  var t = a.currentTime;
+  g.gain.setValueAtTime(vol || 0.05, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.start(t); o.stop(t + dur);
+}
+function playClick() { beep(520, 0.05, 'triangle', 0.035); }
+function playHit() { beep(180, 0.12, 'sawtooth', 0.05); }
+function playBuild() { beep(660, 0.06, 'triangle', 0.04); setTimeout(function () { beep(880, 0.07, 'triangle', 0.035); }, 60); }
+function playTurn() { beep(420, 0.06, 'sine', 0.04); }
+
+/* ---------- тосты ---------- */
+function toast(s) {
+  var el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = s;
+  $('toasts').appendChild(el);
+  var all = $('toasts').children;
+  while (all.length > 3) $('toasts').removeChild(all[0]);
+  setTimeout(function () {
+    el.style.transition = 'opacity .35s';
+    el.style.opacity = '0';
+    setTimeout(function () { el.remove(); }, 400);
+  }, 2100);
+}
+
+/* ---------- HUD ---------- */
+function updateHUD() {
+  if (!G) return;
+  var t = totalYields();
+  var order = ['energy', 'matter', 'food', 'sci', 'infl', 'fuel'];
+  var html = '';
+  order.forEach(function (k) {
+    var inc = Math.round(t[k] || 0);
+    html += '<div class="res"><i>' + RES_ICON[k] + '</i>' + fmt(G.res[k]) + (inc ? '<small>' + (inc > 0 ? '+' : '') + inc + '</small>' : '') + '</div>';
+  });
+  html += '<div class="res" style="border-color:rgba(255,212,121,.45)"><i>✦</i>' + G.legacy + '</div>';
+  $('resRow').innerHTML = html;
+
+  var p = planet();
+  $('planetRow').innerHTML =
+    '<span class="chip acc">' + p.icon + ' ' + p.name + '</span>' +
+    '<span class="chip">' + p.atm + '</span>' +
+    '<span class="chip">' + p.grav + '</span>' +
+    '<span class="chip">' + p.temp + '</span>' +
+    '<span class="chip gold">Ход ' + G.turn + '</span>';
+}
+
+function updateUnitBar() {
+  var bar = $('unitBar');
+  if (!selUnit) { bar.classList.remove('on'); bar.innerHTML = ''; return; }
+  var U = UNITS[selUnit.type];
+  var k = clamp(selUnit.hp / selUnit.maxHp, 0, 1);
+  bar.classList.add('on');
+  bar.innerHTML =
+    '<div class="uinfo"><div class="uname">' + U.icon + ' ' + U.name + '</div>' +
+    '<div class="ustat">❤ ' + Math.round(selUnit.hp) + '/' + selUnit.maxHp + ' · ⚔ ' + selUnit.atk + ' · 🛡 ' + selUnit.armor + ' · 👟 ' + selUnit.mp + '/' + selUnit.move + '</div>' +
+    '<div class="hpbar"><i style="width:' + (k * 100) + '%;background:' + (k > 0.5 ? '#66e08a' : k > 0.25 ? '#ffd479' : '#ff7a6a') + '"></i></div></div>' +
+    (selUnit.type === 'colonist' ? '<button class="btn go" style="width:auto;margin:0;padding:9px 12px;font-size:12px" id="uFound">⛺ Основать</button>' : '');
+  var fb = $('uFound');
+  if (fb) fb.onclick = function () { foundCity(selUnit); closeSheet(); };
+}
+
+/* ---------- шторка ---------- */
+function openSheet(html, kind) {
+  G.sheetKind = kind || '';
+  $('sheet').innerHTML = html;
+  $('sheet').classList.add('on');
+  var x = $('sheetClose');
+  if (x) x.onclick = function () { closeSheet(); playClick(); };
+}
+function closeSheet() {
+  $('sheet').classList.remove('on');
+  if (G) G.sheetKind = '';
+}
+function sheetHead(title, extra) {
+  return '<div class="shHead"><h2>' + title + '</h2>' + (extra || '') +
+    '<button class="x" id="sheetClose">✕</button></div>';
+}
+
+/* ---------- город ---------- */
+function openCity(id) {
+  var c = G.cities.filter(function (x) { return x.id === id; })[0];
+  if (!c) return;
+  var y = cityYields(c);
+  var mult = cityMult(c);
+  var html = sheetHead((c.ark ? '🚀 ' : (c.type === 'city' ? '🏙 ' : '⛺ ')) + c.name);
+  html += '<div class="row"><span class="grow">' +
+    (c.ark ? 'Мобильная столица' : (c.type === 'city' ? 'Город' : 'Аванпост')) +
+    ' · прочность ' + Math.round(c.hp) + '/' + c.maxHp + '</span>' +
+    '<span class="pill ' + (mult >= 1.5 ? 'ok' : (mult >= 1 ? 'gold' : 'bad')) + '">×' + mult.toFixed(1) + '</span></div>';
+  html += '<div class="row"><span class="grow">Население</span><b>' + c.pop + '</b>' +
+    '<span class="pill">рост ' + Math.max(0, Math.round(c.foodStore)) + '/' + Math.round((8 + 5 * c.pop)) + '</span></div>';
+  html += '<div class="row"><span class="grow">Доход</span>' +
+    '<span style="font-size:12px">⚡' + Math.round(y.energy) + ' ⬢' + Math.round(y.matter) +
+    ' 🌿' + Math.round(y.food) + ' 🔬' + Math.round(y.sci) +
+    (y.fuel > 0.1 ? ' ⛽' + Math.round(y.fuel) : '') + '</span></div>';
+
+  html += '<div class="sec">РАЙОНЫ · ' + (c.slots || []).filter(Boolean).length + ' / ' + c.maxSlots + '</div><div class="grid2">';
+  for (var i = 0; i < c.maxSlots; i++) {
+    var s = c.slots[i];
+    if (s) {
+      var B = BUILD[s.type];
+      html += '<div class="card"><div class="ttl">' + B.icon + ' ' + B.name + '</div><div class="dsc">' + B.desc + '</div></div>';
+    } else {
+      html += '<div class="card" style="border-style:dashed;opacity:.65"><div class="ttl" style="opacity:.7">＋ Свободно</div><div class="dsc">Построй ниже</div></div>';
+    }
+  }
+  html += '</div>';
+
+  var freeSlot = (c.slots || []).indexOf(null);
+  if (freeSlot >= 0) {
+    html += '<div class="sec">ПОСТРОИТЬ</div><div class="grid2">';
+    BUILD_KEYS.forEach(function (k) {
+      var B = BUILD[k];
+      var ok = canPay(B.cost);
+      html += '<div class="card tap" data-build="' + k + '" style="' + (ok ? '' : 'opacity:.45') + '">' +
+        '<div class="ttl">' + B.icon + ' ' + B.name + '</div>' +
+        '<div class="dsc">' + B.desc + '</div>' +
+        '<div class="cost' + (ok ? '' : ' bad') + '">' + costText(B.cost) + '</div></div>';
+    });
+    html += '</div>';
+  }
+
+  if (!c.ark && c.type === 'outpost') {
+    html += '<button class="btn go" id="upCity">🏙 Улучшить до города · ' + costText({ matter: 60, energy: 30 }) + '</button>';
+  }
+
+  html += '<div class="sec">НАЙМ ВОЙСК</div><div class="grid2">';
+  UNIT_KEYS.forEach(function (k) {
+    var U = UNITS[k];
+    if (k === 'engineer') return;
+    var ok2 = canPay(U.cost);
+    html += '<div class="card tap" data-train="' + k + '" style="' + (ok2 ? '' : 'opacity:.45') + '">' +
+      '<div class="ttl">' + U.icon + ' ' + U.name + '</div>' +
+      '<div class="dsc">❤' + U.hp + ' ⚔' + U.atk + ' 🛡' + U.armor + ' 👟' + U.move + '</div>' +
+      '<div class="cost' + (ok2 ? '' : ' bad') + '">' + costText(U.cost) + '</div></div>';
+  });
+  html += '</div>';
+
+  if (!c.ark) {
+    html += '<button class="btn warn" id="abandonBtn">🏳 Оставить как наследие · +' + legacyValue(c) + ' ✦</button>' +
+      '<div class="dsc" style="padding:6px 4px 0;color:#8fa3c0">Город станет автономией: будет присылать дань, а ты получишь постоянный эдикт.</div>';
+  }
+
+  openSheet(html, 'city');
+  $('sheet').querySelectorAll('[data-build]').forEach(function (el) {
+    el.onclick = function () { playBuild(); buildInSlot(c.id, (c.slots || []).indexOf(null), el.getAttribute('data-build')); };
+  });
+  $('sheet').querySelectorAll('[data-train]').forEach(function (el) {
+    el.onclick = function () { playBuild(); trainUnit(el.getAttribute('data-train')); };
+  });
+  if ($('upCity')) $('upCity').onclick = function () { upgradeToCity(c.id); };
+  if ($('abandonBtn')) $('abandonBtn').onclick = function () { abandonCity(c.id); };
+}
+
+/* ---------- гекс ---------- */
+function openTile(t) {
+  var b = BIOME[t.terr];
+  var html = sheetHead(b.icon + ' ' + b.name);
+  var ys = Object.keys(b.y).map(function (k) { return RES_ICON[k] + b.y[k]; }).join(' ');
+  html += '<div class="row"><span class="grow">Доход</span><b>' + ys + '</b></div>';
+  html += '<div class="row"><span class="grow">Проходимость</span><b>' + (b.move >= 99 ? 'непроходимо' : '×' + b.move) + '</b></div>';
+  var city = cityAt(t.q, t.r);
+  if (city) html += '<div class="row"><span class="grow">Поселение</span><b>' + city.name + '</b></div>';
+  var inAny = myCities().some(function (c) {
+    var rad = c.ark ? 3 : (c.type === 'city' ? 2 : 1);
+    return hexDist(t, c) <= rad;
+  });
+  html += '<div class="row"><span class="grow">В границах</span><b>' + (inAny ? 'да' : 'нет') + '</b></div>';
+  html += '<div class="dsc" style="padding:10px 2px;color:#8fa3c0">Доход идёт городу, если гекс в его радиусе. Основать поселение можно колонистом.</div>';
+  openSheet(html, 'tile');
+}
+
+/* ---------- Ковчег ---------- */
+function openArk() {
+  var a = myArk();
+  if (!a) return;
+  var html = sheetHead('🚀 КОВЧЕГ');
+  html += '<div class="row"><span class="grow">Прочность</span><b>' + Math.round(a.hp) + '/' + a.maxHp + '</b></div>';
+  html += '<div class="row"><span class="grow">Топливо</span><b>⛽ ' + Math.round(G.res.fuel) + '</b><span class="pill">' + CFG.MOVE_FUEL + '⛽ за гекс</span></div>';
+  html += '<div class="row"><span class="grow">Аура</span><b>×1.5 в радиусе 3</b></div>';
+  html += '<div class="row"><span class="grow">Позиция</span><b>' + a.q + ',' + a.r + '</b></div>';
+
+  html += '<div class="sec">МОДУЛИ · ' + a.slots.filter(Boolean).length + ' / ' + a.maxSlots + '</div><div class="grid2">';
+  a.slots.forEach(function (s) {
+    if (s) html += '<div class="card"><div class="ttl">' + BUILD[s.type].icon + ' ' + BUILD[s.type].name + '</div><div class="dsc">' + BUILD[s.type].desc + '</div></div>';
+    else html += '<div class="card" style="border-style:dashed;opacity:.65"><div class="ttl" style="opacity:.7">＋ Свободно</div></div>';
+  });
+  html += '</div>';
+  if (a.slots.indexOf(null) >= 0) {
+    html += '<div class="sec">ПОСТРОИТЬ</div><div class="grid2">';
+    BUILD_KEYS.forEach(function (k) {
+      var B = BUILD[k], ok = canPay(B.cost);
+      html += '<div class="card tap" data-arkbuild="' + k + '" style="' + (ok ? '' : 'opacity:.45') + '">' +
+        '<div class="ttl">' + B.icon + ' ' + B.name + '</div><div class="cost' + (ok ? '' : ' bad') + '">' + costText(B.cost) + '</div></div>';
+    });
+    html += '</div>';
+  }
+
+  html += '<button class="btn go" id="arkMove">🧭 Двигаться · ⛽' + CFG.MOVE_FUEL + '/гекс</button>';
+
+  html += '<div class="sec">ЦЕЛЬ ПЛАНЕТЫ</div>';
+  if (G.beacon) {
+    html += '<div class="card"><div class="ttl">🗼 Маяк готов</div><div class="dsc">Можно покинуть планету.</div></div>' +
+      '<button class="btn go" id="arkLaunch">🚀 ОТЛЁТ · выбор планеты</button>';
+  } else {
+    html += '<div class="card"><div class="ttl">🗼 Построить Маяк</div>' +
+      '<div class="dsc">Сигнальный маяк для перелёта. ' + costText({ matter: 150, energy: 120, sci: 80 }) + '</div>' +
+      '<button class="btn" id="beaconBtn" style="margin-top:8px">🏗 Строить маяк</button></div>';
+  }
+  openSheet(html, 'ark');
+  $('sheet').querySelectorAll('[data-arkbuild]').forEach(function (el) {
+    el.onclick = function () { playBuild(); buildInSlot(a.id, a.slots.indexOf(null), el.getAttribute('data-arkbuild')); openArk(); };
+  });
+  $('arkMove').onclick = function () { startArkMove(); };
+  if ($('beaconBtn')) $('beaconBtn').onclick = function () { buildBeacon(); openArk(); };
+  if ($('arkLaunch')) $('arkLaunch').onclick = function () { showStarMap(); };
+}
+
+function startArkMove() {
+  G.arkMoveMode = true;
+  closeSheet();
+  toast('🧭 Тапни гекс в радиусе 3 (⛽' + CFG.MOVE_FUEL + '/гекс)');
+  var a = myArk();
+  if (hlGroup) { clearGroup(hlGroup); hlGroup = null; }
+  hlGroup = new THREE.Group();
+  var center = G.worldCenter;
+  G.map.tiles.forEach(function (t) {
+    var d = hexDist(t, a);
+    if (d > 3 || d === 0) return;
+    if (t.terr === 'water' || t.terr === 'mountain' || t.terr === 'lava') return;
+    var w = hexToWorld(t.q, t.r);
+    var ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.02, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffd479, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6;
+    ring.position.set(w.x - center.x, tileTopY(t) + 0.06, w.z - center.z);
+    hlGroup.add(ring);
+  });
+  scene.add(hlGroup);
+}
+
+function tryArkMove(t) {
+  if (!G.arkMoveMode) return false;
+  var a = myArk();
+  var d = hexDist(t, a);
+  if (d === 0 || d > 3) { toast('Слишком далеко'); return true; }
+  if (t.terr === 'water' || t.terr === 'mountain' || t.terr === 'lava') { toast('Здесь не сесть'); return true; }
+  var cost = d * CFG.MOVE_FUEL;
+  if (G.res.fuel < cost) { toast('❌ Нужно ⛽' + cost); return true; }
+  G.res.fuel -= cost;
+  a.q = t.q; a.r = t.r;
+  if (a.mesh) {
+    var w = hexToWorld(t.q, t.r);
+    a.mesh.position.set(w.x - G.worldCenter.x, 0.34, w.z - G.worldCenter.z);
+  }
+  G.arkMoveMode = false;
+  if (hlGroup) { clearGroup(hlGroup); hlGroup = null; }
+  recomputeFog();
+  updateHUD();
+  toast('🚀 Ковчег перелетел · ⛽−' + cost);
+  saveGame();
+  return true;
+}
+
+/* ---------- технологии ---------- */
+function openTech() {
+  var html = sheetHead('🔬 ТЕХНОЛОГИИ');
+  html += '<div class="row"><span class="grow">Наука</span><b>🔬 ' + Math.round(G.res.sci) + '</b></div>';
+  TECH_KEYS.forEach(function (k) {
+    var T = TECHS[k];
+    var done = hasTech(k);
+    var avail = T.req.every(function (r) { return hasTech(r); });
+    var ok = !done && avail && G.res.sci >= T.cost;
+    html += '<div class="card tap" data-tech="' + k + '" style="' + (done ? 'border-color:rgba(102,224,138,.4)' : (ok ? '' : 'opacity:.55')) + '">' +
+      '<div class="ttl">' + T.icon + ' ' + T.name + (done ? ' <span class="pill ok">изучено</span>' : '') + '</div>' +
+      '<div class="dsc">' + T.desc + '</div>' +
+      '<div class="cost">' + (done ? '' : '🔬' + T.cost + (avail ? '' : ' · нужно: ' + T.req.map(function (r) { return TECHS[r].name; }).join(', '))) + '</div></div>';
+  });
+  openSheet(html, 'tech');
+  $('sheet').querySelectorAll('[data-tech]').forEach(function (el) {
+    el.onclick = function () { researchTech(el.getAttribute('data-tech')); };
+  });
+}
+
+/* ---------- дипломатия ---------- */
+function openDiplo() {
+  var html = sheetHead('🕊 ДИПЛОМАТИЯ');
+  html += '<div class="row"><span class="grow">Влияние</span><b>🕊 ' + Math.round(G.res.infl) + '</b></div>';
+
+  var ai = G.ai[0];
+  html += '<div class="sec">' + ai.icon + ' ' + ai.name + ' · захватчики</div>' +
+    '<div class="card"><div class="ttl">Отношения <span class="pill ' + (ai.trust > 20 ? 'ok' : 'bad') + '">' + ai.trust + '</span></div>' +
+    '<div class="dsc">Сила: ' + ai.power + ' · ' + (ai.defeated ? 'разбиты' : 'активны') + '</div>' +
+    '<div style="display:flex;gap:6px;margin-top:8px">' +
+    '<button class="btn" data-dip="gift0" style="margin:0">🎁 Подарок 🕊5</button>' +
+    '<button class="btn" data-dip="pact0" style="margin:0">🤝 Пакт 🕊10</button>' +
+    '<button class="btn warn" data-dip="war0" style="margin:0">⚔️ Война</button></div></div>';
+
+  G.natives.forEach(function (n, i) {
+    html += '<div class="sec">' + n.icon + ' ' + n.name + ' · аборигены</div>' +
+      '<div class="card"><div class="ttl">Доверие <span class="pill ' + (n.trust > 20 ? 'ok' : (n.trust > -20 ? 'gold' : 'bad')) + '">' + n.trust + '</span></div>' +
+      '<div class="dsc">' + (n.trust > 20 ? 'Дружелюбны, торгуют' : (n.trust > -20 ? 'Насторожены' : 'Враждебны: возможны набеги')) + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px">' +
+      '<button class="btn" data-dip="gift' + (i + 1) + '" style="margin:0">🎁 🕊5</button>' +
+      '<button class="btn" data-dip="trade' + i + '" style="margin:0">🔄 Обмен</button>' +
+      '<button class="btn warn" data-dip="war' + (i + 1) + '" style="margin:0">⚔️</button></div></div>';
+  });
+  html += '<div class="dsc" style="padding:8px 2px;color:#8fa3c0">Подарки и пакты поднимают доверие. Низкое доверие → набеги. Союзные аборигены дают ресурсы каждый ход.</div>';
+  openSheet(html, 'diplo');
+  $('sheet').querySelectorAll('[data-dip]').forEach(function (el) {
+    el.onclick = function () {
+      var a = el.getAttribute('data-dip');
+      if (a === 'gift0') gift(G.ai[0]);
+      else if (a === 'pact0') pact(G.ai[0]);
+      else if (a === 'war0') declareWar(G.ai[0]);
+      else if (a.indexOf('gift') === 0) gift(G.natives[+a.slice(4) - 1]);
+      else if (a.indexOf('war') === 0) declareWar(G.natives[+a.slice(3) - 1]);
+      else if (a.indexOf('trade') === 0) tradeNative(+a.slice(5));
+      openDiplo();
+    };
+  });
+}
+
+/* ---------- наследие ---------- */
+function openLegacy() {
+  var html = sheetHead('✦ НАСЛЕДИЕ');
+  html += '<div class="row"><span class="grow">Очки наследия</span><b style="color:#ffd479">✦ ' + G.legacy + '</b></div>';
+  html += '<div class="row"><span class="grow">Автономии</span><b>' + autonomies().length + '</b></div>';
+  html += '<div class="sec">ЭДИКТЫ · ' + G.edicts.length + '</div>';
+  if (!G.edicts.length) html += '<div class="dsc" style="padding:6px 2px;color:#8fa3c0">Пока пусто. Оставь город — получишь эдикт.</div>';
+  G.edicts.forEach(function (id) {
+    var e = EDICTS.filter(function (x) { return x.id === id; })[0];
+    html += '<div class="card"><div class="ttl">' + e.icon + ' ' + e.name + '</div><div class="dsc">' + e.desc + '</div></div>';
+  });
+  html += '<div class="sec">КАМПАНИЯ</div>';
+  G.campaign.forEach(function (pi) {
+    html += '<div class="row"><span class="grow">' + PLANETS[pi].icon + ' ' + PLANETS[pi].name + '</span>' +
+      '<span class="pill ' + (pi === G.planetIdx ? 'gold' : 'ok') + '">' + (pi === G.planetIdx ? 'сейчас' : 'пройдена') + '</span></div>';
+  });
+  openSheet(html, 'legacy');
+}
+
+/* ---------- модалки ---------- */
+function queueModal(html) {
+  $('modalBox').innerHTML = html;
+  $('modalWrap').classList.add('on');
+}
+function closeModal() {
+  $('modalWrap').classList.remove('on');
+}
+function showIntro() {
+  queueModal(
+    '<h3>🚀 Высадка</h3>' +
+    '<div class="md">Ты — капитан Ковчега. Планета ' + planet().name + ' ждёт колонизации.<br><br>' +
+    '• <b>Ковчег</b> — мобильная столица: усиливает производство рядом (×1.5) и даёт ауру.<br>' +
+    '• <b>Колонист</b> основывает поселения. <b>Город</b> даёт больше районов.<br>' +
+    '• Двигайся, оставляй города — они становятся <b>наследием</b> и приносят эдикты.<br>' +
+    '• Цель: построить <b>Маяк</b> и улететь дальше. Спешить некуда.</div>' +
+    '<button class="opt" id="introOk"><b>Начать</b></button>'
+  );
+  $('introOk').onclick = function () { closeModal(); };
+}
+
+function showEdictChoice(pool, pts) {
+  var html = '<h3>✦ Наследие</h3><div class="md">Ты оставил город. Получено <b style="color:#ffd479">+' + pts + ' ✦</b>.<br>Выбери постоянный эдикт на всю кампанию:</div>';
+  pool.forEach(function (e, i) {
+    html += '<button class="opt" data-ed="' + i + '"><b>' + e.icon + ' ' + e.name + '</b><div class="od">' + e.desc + '</div></button>';
+  });
+  queueModal(html);
+  $('modalBox').querySelectorAll('[data-ed]').forEach(function (el) {
+    el.onclick = function () {
+      takeEdict(pool[+el.getAttribute('data-ed')].id);
+      closeModal();
+      updateHUD();
+    };
+  });
+}
+
+function showStarMap() {
+  var opts = nextPlanets();
+  if (!opts.length) {
+    queueModal('<h3>🏆 Кампания пройдена</h3><div class="md">Ты прошёл все планеты. Наследие: ' + G.legacy + ' ✦, эдиктов: ' + G.edicts.length + '.</div>' +
+      '<button class="opt" id="restart">Начать заново</button>');
+    $('restart').onclick = function () { closeModal(); localStorage.removeItem('ark_save_v1'); location.reload(); };
+    return;
+  }
+  var html = '<h3>🌌 Курс</h3><div class="md">Выбери следующую планету. Наследие и эдикты перейдут с тобой.</div>';
+  opts.forEach(function (pi) {
+    var p = PLANETS[pi];
+    html += '<button class="opt" data-pl="' + pi + '"><b>' + p.icon + ' ' + p.name + '</b>' +
+      '<div class="od">' + p.desc + '<br>' + p.atm + ' · ' + p.grav + ' · ' + p.temp + '</div></button>';
+  });
+  queueModal(html);
+  $('modalBox').querySelectorAll('[data-pl]').forEach(function (el) {
+    el.onclick = function () {
+      launchTo(+el.getAttribute('data-pl'));
+      closeModal();
+    };
+  });
+}
+
+/* ---------- инициализация ---------- */
+function init() {
+  initThree();
+  setupControls();
+  render(0);
+
+  var cont = $('btnCont');
+  if (!hasSave()) cont.disabled = true;
+
+  $('btnNew').onclick = function () {
+    ac();
+    try { localStorage.removeItem('ark_save_v1'); } catch (e) { }
+    newGame(0, [0]);
+    $('menu').classList.add('hide');
+    $('hud').classList.add('on');
+    updateHUD();
+    showIntro();
+  };
+  cont.onclick = function () {
+    ac();
+    if (loadGame()) {
+      $('menu').classList.add('hide');
+      $('hud').classList.add('on');
+      updateHUD();
+    } else toast('Сейв не найден');
+  };
+
+  $('bTurn').onclick = function () { playTurn(); endTurn(); };
+  $('bArk').onclick = function () { playClick(); openArk(); };
+  $('bTech').onclick = function () { playClick(); openTech(); };
+  $('bDiplo').onclick = function () { playClick(); openDiplo(); };
+  $('bLegacy').onclick = function () { playClick(); openLegacy(); };
+
+  window.addEventListener('beforeunload', function () { if (G) saveGame(); });
+}
+
+init();
+</script>
+</body>
+</html>

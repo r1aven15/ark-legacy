@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070d18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>КОВЧЕГ · Наследие</title>
+<style>
+:root{
+  --bg:#070d18; --bg2:#0c1526; --card:#111d33; --card2:#16243d;
+  --line:#22344f; --txt:#e8eefb; --dim:#8fa3c0; --acc:#4fd1ff; --acc2:#ffd479;
+  --ok:#66e08a; --bad:#ff7a6a; --gold:#ffcf6a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,'Segoe UI',Roboto,'Noto Color Emoji',sans-serif;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(circle at 50% 30%,#122036 0%,#070d18 70%)}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:600;padding:3px 8px;
+  border-radius:9px;white-space:nowrap;background:rgba(8,14,26,.82);border:1px solid rgba(120,160,220,.25);
+  color:#dbe7fa;backdrop-filter:blur(4px);letter-spacing:.2px}
+.lbl.me{border-color:rgba(79,209,255,.55);color:#bfeaff}
+.lbl.foe{border-color:rgba(255,122,106,.55);color:#ffc9c2}
+.lbl.auto{border-color:rgba(255,212,121,.5);color:#ffe6b0}
+.lbl.unit{font-size:10px;padding:2px 6px;border-radius:7px;background:rgba(6,12,22,.7)}
+.lbl.fx{font-size:14px;font-weight:800;background:none;border:none;text-shadow:0 2px 6px #000}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none;flex-direction:column;justify-content:space-between}
+#hud.on{display:flex}
+#top{pointer-events:auto;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;
+  background:linear-gradient(#070d18f2,#070d1800)}
+#resRow{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.res{display:flex;align-items:center;gap:4px;background:rgba(17,29,51,.9);border:1px solid var(--line);
+  border-radius:10px;padding:4px 8px;font-size:12.5px;font-weight:700}
+.res i{font-style:normal;font-size:13px}
+.res small{font-weight:600;opacity:.55;font-size:10.5px}
+#planetRow{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:11.5px;color:var(--dim)}
+.chip{background:rgba(17,29,51,.9);border:1px solid var(--line);border-radius:8px;padding:3px 7px;font-size:10.5px}
+.chip.acc{border-color:rgba(79,209,255,.45);color:#bfeaff}
+.chip.gold{border-color:rgba(255,212,121,.5);color:#ffe6b0}
+#bottom{pointer-events:auto;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 8px);
+  background:linear-gradient(#070d1800,#070d18f2)}
+#unitBar{display:none;background:rgba(17,29,51,.94);border:1px solid var(--line);border-radius:14px;
+  padding:8px 10px;margin-bottom:6px;align-items:center;gap:8px}
+#unitBar.on{display:flex}
+#unitBar .uinfo{flex:1;min-width:0}
+#unitBar .uname{font-size:13px;font-weight:800}
+#unitBar .ustat{font-size:11px;color:var(--dim);margin-top:2px}
+#unitBar .hpbar{height:5px;background:#0a1424;border-radius:3px;margin-top:4px;overflow:hidden}
+#unitBar .hpbar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+#btnRow{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.nb{background:linear-gradient(#1b2b47,#131f36);border:1px solid #2a405f;border-radius:13px;
+  color:var(--txt);font-size:10.5px;font-weight:700;padding:9px 2px;display:flex;flex-direction:column;
+  align-items:center;gap:3px;line-height:1.15;min-height:56px;justify-content:center}
+.nb b{font-size:17px;font-weight:400}
+.nb:active{transform:scale(.96);background:linear-gradient(#22375a,#17263f)}
+.nb.main{background:linear-gradient(#2a6ea8,#1b4a78);border-color:#4a9ad0;color:#eaf7ff}
+.nb.main:active{background:linear-gradient(#3486c6,#215b91)}
+.nb:disabled{opacity:.4}
+
+/* ---------- MENU ---------- */
+#menu{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:22px;background:radial-gradient(circle at 50% 35%,#13233d 0%,#060a12 75%)}
+#menu.hide{display:none}
+#menu h1{margin:0;font-size:44px;letter-spacing:7px;font-weight:900;
+  background:linear-gradient(#bfe9ff,#4fa8e0 60%,#2b6ea8);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 34px rgba(79,209,255,.28)}
+#menu .sub{letter-spacing:5px;font-size:11px;color:#6f8ab0;margin:2px 0 20px}
+#menu .mdesc{max-width:330px;text-align:center;font-size:12px;line-height:1.65;color:#93a8c6;margin-bottom:18px}
+.mbtn{width:min(320px,86vw);padding:15px;border-radius:15px;border:1px solid #2a405f;margin:5px 0;
+  background:linear-gradient(#1b2b47,#131f36);color:#e8eefb;font-size:15px;font-weight:800;letter-spacing:1px}
+.mbtn.go{background:linear-gradient(#2f7ec0,#1d5588);border-color:#4fa8e0;color:#fff;
+  box-shadow:0 8px 26px rgba(47,126,192,.35)}
+.mbtn:active{transform:scale(.97)}
+.mbtn:disabled{opacity:.45}
+#menu .foot{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font-size:10.5px;color:#51678a}
+
+/* ---------- SHEET ---------- */
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:86vh;overflow-y:auto;
+  background:linear-gradient(#16243df8,#0c1526f8);border-top:1px solid #2a405f;border-radius:20px 20px 0 0;
+  padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(105%);
+  transition:transform .22s cubic-bezier(.2,.8,.3,1);box-shadow:0 -14px 40px rgba(0,0,0,.55)}
+#sheet.on{transform:translateY(0)}
+#sheet::-webkit-scrollbar{width:0}
+.shHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.shHead h2{margin:0;font-size:19px;font-weight:900;flex:1}
+.shHead .x{width:34px;height:34px;border-radius:50%;background:#1e2f4c;border:1px solid #2f4666;
+  color:#b9cbe6;font-size:16px;display:flex;align-items:center;justify-content:center}
+.sec{font-size:10.5px;letter-spacing:1.6px;color:#6f8ab0;font-weight:800;margin:14px 0 7px}
+.card{background:rgba(22,36,61,.85);border:1px solid var(--line);border-radius:13px;padding:10px;margin-bottom:7px}
+.card.tap:active{background:rgba(32,52,84,.95)}
+.card .ttl{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:7px}
+.card .dsc{font-size:11px;color:#93a8c6;margin-top:3px;line-height:1.45}
+.card .cost{font-size:11px;margin-top:5px;color:#ffd479;font-weight:700}
+.card .cost.bad{color:#ff7a6a}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.btn{width:100%;padding:11px;border-radius:11px;border:1px solid #2f4666;background:linear-gradient(#22375a,#17263f);
+  color:#e8eefb;font-size:13px;font-weight:800;margin-top:8px}
+.btn.go{background:linear-gradient(#2f7ec0,#1d5588);border-color:#4fa8e0}
+.btn.warn{background:linear-gradient(#8a3a3a,#5c2222);border-color:#b05555}
+.btn:disabled{opacity:.4}
+.btn:active{transform:scale(.98)}
+.row{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:7px 0;border-bottom:1px solid rgba(34,52,79,.6)}
+.row:last-child{border-bottom:none}
+.row .grow{flex:1}
+.bar{height:6px;border-radius:3px;background:#0a1424;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;border-radius:3px}
+.pill{font-size:10px;padding:2px 7px;border-radius:20px;background:#1e2f4c;color:#9fb4d4;font-weight:700}
+.pill.ok{background:rgba(102,224,138,.16);color:#8ff0ac}
+.pill.bad{background:rgba(255,122,106,.16);color:#ffb0a6}
+.pill.gold{background:rgba(255,212,121,.16);color:#ffe1a8}
+
+/* ---------- MODAL ---------- */
+#modalWrap{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  padding:18px;background:rgba(4,8,14,.72);backdrop-filter:blur(3px)}
+#modalWrap.on{display:flex}
+#modalBox{width:min(420px,94vw);max-height:88vh;overflow-y:auto;background:linear-gradient(#182741,#0e1728);
+  border:1px solid #2f4666;border-radius:20px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#modalBox::-webkit-scrollbar{width:0}
+#modalBox h3{margin:0 0 6px;font-size:20px;font-weight:900;color:#bfe9ff}
+#modalBox .md{font-size:12.5px;color:#a5b8d4;line-height:1.6;margin-bottom:12px}
+.opt{width:100%;text-align:left;padding:12px;border-radius:12px;border:1px solid #2f4666;margin-bottom:8px;
+  background:rgba(28,44,72,.9);color:#e8eefb;font-size:13px;font-weight:700}
+.opt:active{background:rgba(40,62,98,.95)}
+.opt .od{font-size:11px;color:#93a8c6;font-weight:500;margin-top:3px;line-height:1.45}
+.opt.pick{border-color:#4fd1ff;background:rgba(30,58,92,.95)}
+
+/* ---------- TOASTS ---------- */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 96px);
+  z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:92vw}
+.toast{background:rgba(12,21,38,.95);border:1px solid #2a405f;border-radius:11px;padding:8px 14px;
+  font-size:12px;font-weight:700;color:#dbe7fa;box-shadow:0 8px 24px rgba(0,0,0,.45);
+  animation:tin .25s ease-out;max-width:100%;text-align:center}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+
+<div id="hud">
+  <div id="top">
+    <div id="resRow"></div>
+    <div id="planetRow"></div>
+  </div>
+  <div id="bottom">
+    <div id="unitBar"></div>
+    <div id="btnRow">
+      <button class="nb" id="bArk"><b>🚀</b>КОВЧЕГ</button>
+      <button class="nb" id="bTech"><b>🔬</b>ТЕХ</button>
+      <button class="nb" id="bDiplo"><b>🕊</b>ДИПЛО</button>
+      <button class="nb" id="bLegacy"><b>✦</b>НАСЛЕДИЕ</button>
+      <button class="nb main" id="bTurn"><b>⏭</b>ХОД</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu">
+  <h1>КОВЧЕГ</h1>
+  <div class="sub">Н А С Л Е Д И Е</div>
+  <div class="mdesc">Ты — капитан корабля-колонизатора. Садись на планету, строй, договаривайся с местными и уходи дальше, оставляя города как наследие. Спешить некуда — но планета ждёт.</div>
+  <button class="mbtn go" id="btnNew">НОВАЯ КАМПАНИЯ</button>
+  <button class="mbtn" id="btnCont">ПРОДОЛЖИТЬ</button>
+  <div class="foot">v0.1 · прототип · Three.js</div>
+</div>
+
+<div id="sheet"></div>
+<div id="modalWrap"><div id="modalBox"></div></div>
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
