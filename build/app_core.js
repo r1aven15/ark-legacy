@@ -86,7 +86,8 @@ var TERRAFORM = {
   hills:  { to: 'plain',  name: 'Выравнивание', icon: '🚜', cost: { matter: 26 }, desc: 'холмы → равнина' },
   desert: { to: 'plain',  name: 'Орошение',     icon: '💧', cost: { energy: 28 }, desc: 'пустыня → равнина' },
   ice:    { to: 'plain',  name: 'Таяние',       icon: '🔥', cost: { energy: 32 }, desc: 'лёд → равнина' },
-  lava:   { to: 'desert', name: 'Остывание',    icon: '❄️', cost: { matter: 30 }, desc: 'лава → пустыня' }
+  lava:   { to: 'desert', name: 'Остывание',    icon: '❄️', cost: { matter: 30 }, desc: 'лава → пустыня' },
+  plain:  { to: 'forest', name: 'Лесоразведение', icon: '🌱', cost: { matter: 22, energy: 10 }, desc: 'равнина → лес' }
 };
 
 var IMP = {
