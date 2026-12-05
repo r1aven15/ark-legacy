@@ -2,7 +2,7 @@
 var CFG = { HEX: 2.0, W: 16, H: 12, ARK_R: 3, ARK_R2: 6, MOVE_FUEL: 2, LAUNCH_FUEL: 20 };
 
 var PLANETS = [
-  { id: 'terra', name: 'ТЕРРА-НОВА', icon: '🌍', atm: 'Дышимая', grav: '1.0g', temp: '+18°C',
+  { id: 'terra', name: 'ТЕРРА-НОВА', icon: '🌍', atm: 'Дышимая', grav: '1.0g', temp: '+18°C', breath: true,
     desc: 'Мягкий климат, но топлива мало.',
     mod: { food: 1.15, matter: 1.0, fuel: 0.8, sci: 1.0, move: 1.0, hp: 1.0 },
     w: { forest: 0.26, hills: 0.13, water: 0.12, desert: 0.05, ice: 0, lava: 0, mountain: 0.05 },
@@ -10,7 +10,7 @@ var PLANETS = [
            mountain: [0xa8a8b8, 0x7a7a8a], water: [0x3fcfe8, 0x1a9ac4], desert: [0xe6bb66, 0xbc9450],
            ice: [0xeaf8ff, 0xb8dcec], lava: [0xff8a3a, 0xc24a1e] },
     hazards: ['bloom', 'storm', 'meteor'] },
-  { id: 'krios', name: 'КРИОС', icon: '❄️', atm: 'Разряжённая', grav: '0.8g', temp: '−62°C',
+  { id: 'krios', name: 'КРИОС', icon: '❄️', atm: 'Разряжённая', grav: '0.8g', temp: '−62°C', breath: false,
     desc: 'Еды мало, но топливо бьёт из-под корки.',
     mod: { food: 0.6, matter: 1.0, fuel: 1.7, sci: 1.0, move: 0.85, hp: 0.95 },
     w: { forest: 0.10, hills: 0.18, water: 0.06, desert: 0, ice: 0.20, lava: 0, mountain: 0.08 },
@@ -18,7 +18,7 @@ var PLANETS = [
            mountain: [0xe8f2fa, 0xb2c8d8], water: [0x52ccf2, 0x1e86be], desert: [0xeef8ff, 0xc0dcec],
            ice: [0xf6fdff, 0xcee8f4], lava: [0xff8a3a, 0xc24a1e] },
     hazards: ['blizzard', 'frost', 'meteor'] },
-  { id: 'hefest', name: 'ГЕФЕСТ', icon: '🌋', atm: 'Серная', grav: '1.3g', temp: '+140°C',
+  { id: 'hefest', name: 'ГЕФЕСТ', icon: '🌋', atm: 'Серная', grav: '1.3g', temp: '+140°C', breath: false,
     desc: 'Материя богатая, но лава и пепел.',
     mod: { food: 0.55, matter: 1.5, fuel: 1.2, sci: 0.9, move: 0.9, hp: 0.9 },
     w: { forest: 0.05, hills: 0.20, water: 0.02, desert: 0.10, ice: 0, lava: 0.12, mountain: 0.10 },
@@ -26,7 +26,7 @@ var PLANETS = [
            mountain: [0x9a7a6a, 0x66503f], water: [0xff7a3a, 0xc24a1e], desert: [0xf4c878, 0xcc9c48],
            ice: [0xeaf8ff, 0xb8dcec], lava: [0xff6a2a, 0xb82a10] },
     hazards: ['eruption', 'quake', 'meteor'] },
-  { id: 'gnil', name: 'ГНИЛЬ', icon: '☣️', atm: 'Токсичная', grav: '0.9g', temp: '+31°C',
+  { id: 'gnil', name: 'ГНИЛЬ', icon: '☣️', atm: 'Токсичная', grav: '0.9g', temp: '+31°C', breath: false,
     desc: 'Ядовитые джунгли. Наука и биомасса, но воздух убивает.',
     mod: { food: 1.25, matter: 0.9, fuel: 0.9, sci: 1.45, move: 0.9, hp: 0.88 },
     w: { forest: 0.36, hills: 0.08, water: 0.08, desert: 0, ice: 0, lava: 0, mountain: 0.03 },
@@ -61,9 +61,10 @@ var BUILD = {
   mine:    { name: 'Шахта',       icon: '⛏', cost: { matter: 55, energy: 12 }, y: { matter: 4, sci: 1 }, req: ['hills', 'mountain'], ep: 2, desc: '+4 ⬢ +1 🔬 · нужны холмы/горы' },
   geoth:   { name: 'Геотермы',    icon: '♨️', cost: { matter: 60, energy: 25 }, y: { energy: 8 }, req: ['lava'], ep: 2, desc: '+8 ⚡ · нужна лава' },
   monum:   { name: 'Монумент',    icon: '🗿', cost: { matter: 60, energy: 32 }, legacy: 0.5, desc: '+50% наследия при уходе' },
-  med:     { name: 'Медблок',     icon: '💠', cost: { matter: 36, energy: 26 }, growth: 0.3, desc: '+30% рост населения' }
+  med:     { name: 'Медблок',     icon: '💠', cost: { matter: 36, energy: 26 }, growth: 0.3, desc: '+30% рост населения' },
+  dome:    { name: 'Купол',       icon: '⛺', cost: { matter: 42, energy: 22 }, dome: true, desc: 'Снимает штраф чужой атмосферы' }
 };
-var BUILD_KEYS = ['gen', 'smelt', 'hydro', 'farm', 'lumber', 'lab', 'emb', 'mine', 'drill', 'geoth', 'wall', 'barrack', 'monum', 'med'];
+var BUILD_KEYS = ['gen', 'smelt', 'hydro', 'farm', 'lumber', 'lab', 'emb', 'mine', 'drill', 'geoth', 'wall', 'barrack', 'monum', 'med', 'dome'];
 
 var EPOCHS = [
   { name: 'ВЫЖИВАНИЕ', hint: 'Любой ценой закрепиться' },
@@ -79,6 +80,14 @@ function epochIdx() {
   if (n >= 3) return 1;
   return 0;
 }
+
+var TERRAFORM = {
+  forest: { to: 'plain',  name: 'Вырубка',      icon: '🪚', cost: { matter: 18 }, desc: 'лес → равнина' },
+  hills:  { to: 'plain',  name: 'Выравнивание', icon: '🚜', cost: { matter: 26 }, desc: 'холмы → равнина' },
+  desert: { to: 'plain',  name: 'Орошение',     icon: '💧', cost: { energy: 28 }, desc: 'пустыня → равнина' },
+  ice:    { to: 'plain',  name: 'Таяние',       icon: '🔥', cost: { energy: 32 }, desc: 'лёд → равнина' },
+  lava:   { to: 'desert', name: 'Остывание',    icon: '❄️', cost: { matter: 30 }, desc: 'лава → пустыня' }
+};
 
 var IMP = {
   lumber: { name: 'Лесопилка', icon: '🪓', terr: ['forest'], cost: { matter: 24 }, y: { matter: 2 }, desc: '+2 ⬢' },
@@ -254,6 +263,20 @@ var G = null;
 var renderer, scene, camera, raycaster = null, clock = 0, lastT = 0;
 var camTarget = new THREE.Vector3(0, 0, 0);
 var camZoom = 1, camBase = 14;
+var camYaw = Math.PI / 4, camHeight = 58, camRad = 48;
+function applyCamera() {
+  if (!camera) return;
+  camera.position.set(
+    camTarget.x + Math.cos(camYaw) * camRad,
+    camHeight,
+    camTarget.z + Math.sin(camYaw) * camRad
+  );
+  camera.lookAt(camTarget);
+}
+function rotateCam(dir) {
+  camYaw += dir * Math.PI / 4;
+  applyCamera();
+}
 var tileMeshes = [], tileGroup = null, decorGroup = null, cityGroup = null, unitGroup = null, impGroup = null, lifeGroup = null;
 var fogDark = null, fogDim = null, waterMats = [], labelEls = {};
 var MAT = {};
@@ -328,13 +351,13 @@ function render(now) {
   updateCamTween(dt);
   updateCityPops(dt);
   if (G && G.map) updateLabels();
-  camera.lookAt(camTarget);
+  applyCamera();
   renderer.render(scene, camera);
 }
 
 /* ---------- камера / тач ---------- */
 var drag = null, pointers = {}, pinchD = 0;
-var lastTap = { t: 0, x: 0, y: 0 }, fling = null;
+var lastTap = { t: 0, x: 0, y: 0 }, fling = null, pinchA = null;
 var _panM = new THREE.Matrix4(), _panR = new THREE.Vector3(), _panF = new THREE.Vector3();
 
 function panBy(dx, dy) {
@@ -344,8 +367,9 @@ function panBy(dx, dy) {
   _panR.setFromMatrixColumn(_panM, 0).setY(0).normalize();
   _panF.setFromMatrixColumn(_panM, 2).setY(0).normalize();
   var ppu = window.innerHeight / (2 * camBase / camZoom);
-  camTarget.x = clamp(camTarget.x + (-_panR.x * dx - _panF.x * dy) / ppu, -46, 46);
-  camTarget.z = clamp(camTarget.z + (-_panR.z * dx - _panF.z * dy) / ppu, -46, 46);
+  var sp = 1.75 / ppu;
+  camTarget.x = clamp(camTarget.x + (-_panR.x * dx - _panF.x * dy) * sp, -46, 46);
+  camTarget.z = clamp(camTarget.z + (-_panR.z * dx - _panF.z * dy) * sp, -46, 46);
 }
 
 function tickFling(dt) {
@@ -371,8 +395,18 @@ function setupControls() {
       var ids = Object.keys(pointers);
       var a = pointers[ids[0]], b = pointers[ids[1]];
       var d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchD) camZoom = clamp(camZoom * (d / pinchD), 0.6, 4.2);
-      pinchD = d; fitCamera();
+      var ang = Math.atan2(b.y - a.y, b.x - a.x);
+      if (pinchD) {
+        var zr = d / pinchD;
+        if (zr > 1.06 || zr < 0.94) { camZoom = clamp(camZoom * zr, 0.6, 4.2); fitCamera(); }
+      }
+      if (pinchA !== null) {
+        var da = ang - pinchA;
+        if (da > Math.PI) da -= Math.PI * 2;
+        if (da < -Math.PI) da += Math.PI * 2;
+        if (Math.abs(da) > 0.02 && Math.abs(da) < 0.9) { camYaw -= da; applyCamera(); }
+      }
+      pinchD = d; pinchA = ang;
       return;
     }
     if (drag) {
@@ -385,7 +419,7 @@ function setupControls() {
   });
   function up(e) {
     if (pointers[e.pointerId]) delete pointers[e.pointerId];
-    if (Object.keys(pointers).length < 2) pinchD = 0;
+    if (Object.keys(pointers).length < 2) { pinchD = 0; pinchA = null; }
     if (drag && drag.moved < 12 && Date.now() - drag.t < 650) {
       var now2 = Date.now();
       if (lastTap.t && now2 - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
@@ -416,6 +450,8 @@ function setupControls() {
     if (k === 's' || k === 'arrowdown') { camTarget.z += 2 / camZoom; }
     if (k === 'a' || k === 'arrowleft') { camTarget.x -= 2 / camZoom; }
     if (k === 'd' || k === 'arrowright') { camTarget.x += 2 / camZoom; }
+    if (k === 'q') { rotateCam(-1); }
+    if (k === 'e') { rotateCam(1); }
     if (k === ' ') { e.preventDefault(); endTurn(); }
     if (k === 'escape') { closeSheet(); }
   });

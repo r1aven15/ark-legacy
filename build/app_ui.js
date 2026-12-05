@@ -100,7 +100,20 @@ function openImprove() {
       '<div class="cost' + (ok ? '' : ' bad') + '">' + costText(I.cost) + '</div></div>';
   });
   if (!any) html += '<div class="dsc" style="padding:12px">На этом гексе строить нечего. Попробуй лес, холмы, пустыню или равнину.</div>';
+
+  var tf = TERRAFORM[t.terr];
+  if (tf && !t.imp) {
+    html += '<div class="sec">ТЕРРАФОРМ</div>';
+    var ok3 = canPay(tf.cost);
+    html += '<div class="card tap" data-tf="' + t.terr + '" style="' + (ok3 ? '' : 'opacity:.45') + '">' +
+      '<div class="ttl">' + tf.icon + ' ' + tf.name + '</div>' +
+      '<div class="dsc">' + tf.desc + ' — навсегда меняет биом гекса</div>' +
+      '<div class="cost' + (ok3 ? '' : ' bad') + '">' + costText(tf.cost) + '</div></div>';
+  }
   openSheet(html, 'improve');
+  $('sheet').querySelectorAll('[data-tf]').forEach(function (el) {
+    el.onclick = function () { playBuild(); terraformTile(el.getAttribute('data-tf')); closeSheet(); };
+  });
   $('sheet').querySelectorAll('[data-imp]').forEach(function (el) {
     el.onclick = function () { playBuild(); buildImprovement(el.getAttribute('data-imp')); closeSheet(); };
   });
@@ -109,6 +122,7 @@ function openImprove() {
 /* ---------- шторка ---------- */
 function openSheet(html, kind) {
   G.sheetKind = kind || '';
+  if ($('camBtns')) $('camBtns').style.display = 'none';
   $('sheet').innerHTML = html;
   $('sheet').classList.add('on');
   var x = $('sheetClose');
@@ -116,6 +130,7 @@ function openSheet(html, kind) {
 }
 function closeSheet() {
   $('sheet').classList.remove('on');
+  if ($('camBtns')) $('camBtns').style.display = '';
   if (G) G.sheetKind = '';
 }
 function sheetHead(title, extra) {
@@ -149,6 +164,11 @@ function openCity(id) {
     '<span style="font-size:12px">⚡' + Math.round(y.energy) + ' ⬢' + Math.round(y.matter) +
     ' 🌿' + Math.round(y.food) + ' 🔬' + Math.round(y.sci) +
     (y.fuel > 0.1 ? ' ⛽' + Math.round(y.fuel) : '') + '</span></div>';
+
+  if (!planet().breath && !(c.slots || []).some(function (s) { return s && s.type === 'dome'; })) {
+    html += '<div class="row" style="color:#ffb36a"><span class="grow">☣ Атмосфера «' + planet().atm + '»</span><b>−40% 🌿</b></div>' +
+      '<div class="dsc" style="padding:0 2px 8px;color:#c9975e">Построй ⛺ Купол, чтобы снять штраф.</div>';
+  }
 
   html += '<div class="sec">РАЙОНЫ · ' + (c.slots || []).filter(Boolean).length + ' / ' + c.maxSlots + '</div><div class="grid2">';
   for (var i = 0; i < c.maxSlots; i++) {
@@ -188,7 +208,6 @@ function openCity(id) {
   html += '<div class="sec">НАЙМ ВОЙСК</div><div class="grid2">';
   UNIT_KEYS.forEach(function (k) {
     var U = UNITS[k];
-    if (k === 'engineer') return;
     var ok2 = canPay(U.cost);
     html += '<div class="card tap" data-train="' + k + '" style="' + (ok2 ? '' : 'opacity:.45') + '">' +
       '<div class="ttl">' + U.icon + ' ' + U.name + '</div>' +
@@ -487,6 +506,8 @@ function init() {
     } else toast('Сейв не найден');
   };
 
+  $('camL').onclick = function () { rotateCam(-1); playClick(); };
+  $('camR').onclick = function () { rotateCam(1); playClick(); };
   $('bTurn').onclick = function () { playTurn(); endTurn(); };
   $('bArk').onclick = function () { playClick(); openArk(); };
   $('bTech').onclick = function () { playClick(); openTech(); };

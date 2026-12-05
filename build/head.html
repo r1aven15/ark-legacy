@@ -138,6 +138,14 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#4aa8d8;colo
   animation:tin .25s ease-out;max-width:100%;text-align:center}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 
+#camBtns{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 152px);
+  display:flex;flex-direction:column;gap:8px;z-index:40}
+#camBtns button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(120,200,255,.45);
+  background:rgba(12,24,42,.82);color:#bfe4ff;font-size:19px;font-weight:900;line-height:1;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4);
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#camBtns button:active{transform:scale(.92);background:rgba(34,66,102,.96)}
+
 /* ---------- BIG BANNER ---------- */
 #bigToast{position:fixed;left:50%;top:26%;transform:translate(-50%,10px) scale(.86);opacity:0;pointer-events:none;
   z-index:65;text-align:center;transition:opacity .28s ease,transform .42s cubic-bezier(.2,1.5,.4,1);width:92vw}
@@ -153,6 +161,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#4aa8d8;colo
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
+<div id="camBtns"><button id="camL">⟲</button><button id="camR">⟳</button></div>
 <div id="bigToast"></div>
 
 <div id="hud">
@@ -178,7 +187,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#4aa8d8;colo
   <div class="mdesc">Ты — капитан корабля-колонизатора. Садись на планету, строй, договаривайся с местными и уходи дальше, оставляя города как наследие. Спешить некуда — но планета ждёт.</div>
   <button class="mbtn go" id="btnNew">НОВАЯ КАМПАНИЯ</button>
   <button class="mbtn" id="btnCont">ПРОДОЛЖИТЬ</button>
-  <div class="foot">v0.5 · прототип · Three.js</div>
+  <div class="foot">v0.6 · прототип · Three.js</div>
 </div>
 
 <div id="sheet"></div>

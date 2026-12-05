@@ -52,3 +52,11 @@ G, G.res.matter=500, totalYields(), myArk(), abandonCity(id), buildBeacon(), sho
 - Эпохи: EPOCHS[4], epochIdx() по числу своих не-ковчеговых городов (0/3/5/7), BUILD[k].ep — гейт, checkEpoch() в endTurn.
 - Инженер: IMP{...} постройки на гексе, buildImprovement(), openImprove(), рендер refreshImprovements()+makeImp(). Доход идёт в cityYields по t.imp.
 - Сохранение: imps[] и epoch в save/load.
+
+## v0.6 — камера 360, инженер, терраформ, атмосфера
+- КАМЕРА: applyCamera() ставит camera.position = camTarget + (cos(camYaw),camHeight,sin(camYaw))*camRad. Раньше позиция была ФИКСИРОВАННОЙ (34,58,34), а lookAt(camTarget) — из-за этого при пане карта «поворачивалась». Теперь смещение постоянное.
+- camYaw: кнопки #camL/#camR (45°), Q/E, твист двумя пальцами (pinchA).
+- panBy: скорость ×1.75.
+- ИНЖЕНЕР: раньше в openCity стоял  — нанять было нельзя. Убрано + стартовый инженер вместо скаута.
+- ТЕРРАФОРМ: TERRAFORM{} + terraformTile(), rebuildWorldKeepCamera() (сохраняет camTarget/camZoom/camYaw/selUnit).
+- АТМОСФЕРА: PLANETS[i].breath, штраф −40% еды на недышимых, снимается постройкой dome (Купол).

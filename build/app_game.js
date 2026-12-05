@@ -32,7 +32,7 @@ function newGame(planetIdx, campaign) {
   var free = freeAdjacent(s.q, s.r);
   G.units.push(makeUnit('colonist', free ? free.q : s.q, free ? free.r : s.r));
   var f2 = freeAdjacent(s.q, s.r);
-  if (f2) G.units.push(makeUnit('scout', f2.q, f2.r));
+  if (f2) G.units.push(makeUnit('engineer', f2.q, f2.r));
   var f3 = freeAdjacent(s.q, s.r);
   if (f3) G.units.push(makeUnit('inf', f3.q, f3.r));
 
@@ -160,6 +160,9 @@ function cityYields(c) {
   y.sci *= m * (pm.sci || 1) * (hasTech('labs') ? 1.5 : 1);
   y.fuel *= m * (pm.fuel || 1);
   y.infl *= m;
+  if (!planet().breath && !(c.slots || []).some(function (s) { return s && s.type === 'dome'; })) {
+    y.food *= 0.6; y.sci *= 0.9;
+  }
   return y;
 }
 
@@ -360,6 +363,31 @@ function huntAnimal(a) {
   var i = ANIMALS.indexOf(a);
   if (i >= 0) ANIMALS.splice(i, 1);
   (G.animalRespawn = G.animalRespawn || []).push({ turn: G.turn + 3, kind: d.kind });
+  updateHUD(); saveGame();
+}
+
+function rebuildWorldKeepCamera() {
+  var tx = camTarget.x, tz = camTarget.z, z = camZoom, yaw = camYaw;
+  var keep = selUnit;
+  buildWorld();
+  camTarget.set(tx, 0, tz); camZoom = z; camYaw = yaw;
+  fitCamera(); applyCamera();
+  if (keep && G.units.indexOf(keep) >= 0) { selUnit = keep; drawHighlights(); updateUnitBar(); }
+}
+
+function terraformTile(key) {
+  var u = selUnit;
+  if (!u || u.type !== 'engineer') { toast('Нужен инженер'); return; }
+  var tf = TERRAFORM[key];
+  if (!tf) return;
+  var t = G.map.map[hexKey(u.q, u.r)];
+  if (!t || t.terr !== key) { toast('Не тот гекс'); return; }
+  if (t.imp) { toast('Сначала снеси постройку'); return; }
+  if (!pay(tf.cost)) { toast('❌ Нужно: ' + costText(tf.cost)); return; }
+  t.terr = tf.to; t.v = 0.5;
+  rebuildWorldKeepCamera();
+  refreshTerritory(true);
+  toast('🚜 ' + tf.name + ' — ' + tf.desc);
   updateHUD(); saveGame();
 }
 
