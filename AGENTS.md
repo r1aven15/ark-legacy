@@ -57,6 +57,6 @@ G, G.res.matter=500, totalYields(), myArk(), abandonCity(id), buildBeacon(), sho
 - КАМЕРА: applyCamera() ставит camera.position = camTarget + (cos(camYaw),camHeight,sin(camYaw))*camRad. Раньше позиция была ФИКСИРОВАННОЙ (34,58,34), а lookAt(camTarget) — из-за этого при пане карта «поворачивалась». Теперь смещение постоянное.
 - camYaw: кнопки #camL/#camR (45°), Q/E, твист двумя пальцами (pinchA).
 - panBy: скорость ×1.75.
-- ИНЖЕНЕР: раньше в openCity стоял  — нанять было нельзя. Убрано + стартовый инженер вместо скаута.
+- ИНЖЕНЕР: раньше в openCity стоял фильтр k==='engineer' (return) — нанять было нельзя. Убрано + стартовый инженер вместо скаута.
 - ТЕРРАФОРМ: TERRAFORM{} + terraformTile(), rebuildWorldKeepCamera() (сохраняет camTarget/camZoom/camYaw/selUnit).
 - АТМОСФЕРА: PLANETS[i].breath, штраф −40% еды на недышимых, снимается постройкой dome (Купол).
