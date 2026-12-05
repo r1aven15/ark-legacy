@@ -20,6 +20,7 @@ function newGame(planetIdx, campaign) {
   };
   G.map = generateMap(planet());
 
+  G.epoch = 0; G.animalRespawn = [];
   var s = G.map.start;
   G.worldCenter = hexToWorld(s.q, s.r);
   var ark = makeCity({ q: s.q, r: s.r }, 'me', 'КОВЧЕГ');
@@ -139,6 +140,10 @@ function cityYields(c) {
     if (hexDist(t, c) > rad) return;
     var by = BIOME[t.terr].y;
     for (var k in by) y[k] += by[k];
+    if (t.imp && IMP[t.imp]) {
+      var iy = IMP[t.imp].y;
+      for (var k2 in iy) y[k2] += iy[k2];
+    }
   });
   (c.slots || []).forEach(function (b) {
     if (!b) return;
@@ -251,6 +256,8 @@ function endTurn() {
   recomputeFog();
   refreshDecor();
   refreshTerritory();
+  respawnAnimals();
+  checkEpoch();
   updateHUD();
   if (selUnit) { selUnit = null; drawHighlights(); updateUnitBar(); }
   saveGame();
@@ -320,6 +327,69 @@ function foundCity(unit) {
   toast('⛺ Поселение «' + name + '» — земля вокруг теперь наша');
   updateHUD();
   saveGame();
+}
+
+function respawnAnimals() {
+  if (!G.animalRespawn || !G.animalRespawn.length) return;
+  var due = G.animalRespawn.filter(function (r) { return r.turn <= G.turn; });
+  if (!due.length) return;
+  G.animalRespawn = G.animalRespawn.filter(function (r) { return r.turn > G.turn; });
+  due.forEach(function (r) {
+    var home = myArk() || G.cities[0];
+    var cands = G.map.tiles.filter(function (t) {
+      return (t.terr === 'plain' || t.terr === 'desert' || t.terr === 'forest') &&
+        !t.city && !t.imp && home && hexDist(t, home) <= 7;
+    });
+    if (!cands.length) return;
+    var st = pick(cands);
+    var a = r.kind === 'horse' ? makeHorse() : makeDeer();
+    var w = hexToWorld(st.q, st.r);
+    a.position.set(w.x - G.worldCenter.x, tileTopY(st) + 0.02, w.z - G.worldCenter.z);
+    a.scale.setScalar(r.kind === 'horse' ? 1.25 : 1.05);
+    a.userData = { q: st.q, r: st.r, tx: a.position.x, tz: a.position.z, wait: 1, legPh: rnd(0, 6), kind: r.kind, threat: null };
+    lifeGroup.add(a); ANIMALS.push(a);
+  });
+}
+
+function huntAnimal(a) {
+  var d = a.userData;
+  var f = d.kind === 'horse' ? 11 : 7, m = d.kind === 'horse' ? 5 : 3;
+  G.res.food += f; G.res.matter += m;
+  toast('🏹 Охота на ' + (d.kind === 'horse' ? 'табун' : 'оленя') + ': +' + f + ' 🌿 +' + m + ' ⬢');
+  if (a.parent) a.parent.remove(a);
+  var i = ANIMALS.indexOf(a);
+  if (i >= 0) ANIMALS.splice(i, 1);
+  (G.animalRespawn = G.animalRespawn || []).push({ turn: G.turn + 3, kind: d.kind });
+  updateHUD(); saveGame();
+}
+
+function buildImprovement(key) {
+  var u = selUnit;
+  if (!u || u.type !== 'engineer') { toast('Нужен инженер'); return; }
+  var I = IMP[key];
+  if (!I) return;
+  var t = G.map.map[hexKey(u.q, u.r)];
+  if (!t || I.terr.indexOf(t.terr) < 0) { toast('Здесь нельзя строить это'); return; }
+  if (t.imp) { toast('Здесь уже постройка'); return; }
+  if (!pay(I.cost)) { toast('❌ Нужно: ' + costText(I.cost)); return; }
+  t.imp = key;
+  refreshImprovements();
+  refreshTerritory(true);
+  toast('🏗 ' + I.name + ' построена · ' + I.desc + ' каждый ход (в радиусе города)');
+  updateHUD(); saveGame();
+}
+
+function checkEpoch() {
+  var e = epochIdx();
+  if (G.epoch === undefined) G.epoch = 0;
+  if (e > G.epoch) {
+    G.epoch = e;
+    G.legacy += 5 * e;
+    bigToast('⏫ ЭПОХА: ' + EPOCHS[e].name, EPOCHS[e].hint + ' · +' + 5 * e + ' ✦');
+    toast('Открыты новые постройки — смотри в город');
+    updateHUD();
+    saveGame();
+  }
 }
 
 function removeUnit(u) {
@@ -691,6 +761,8 @@ function saveGame() {
       ai: G.ai, natives: G.natives, beacon: G.beacon,
       explored: Object.keys(G.fog.explored),
       map: G.map.tiles.map(function (t) { return t.terr; }),
+      imps: G.map.tiles.map(function (t) { return t.imp || ''; }),
+      epoch: G.epoch || 0,
       seed: G.map.seed
     };
     localStorage.setItem('ark_save_v1', JSON.stringify(data));
@@ -705,7 +777,8 @@ function loadGame() {
     newGame(d.planetIdx, d.campaign);
     G.turn = d.turn; G.res = d.res; G.legacy = d.legacy; G.edicts = d.edicts; G.techs = d.techs;
     G.ai = d.ai; G.natives = d.natives; G.beacon = d.beacon;
-    G.map.tiles.forEach(function (t, i) { if (d.map[i]) t.terr = d.map[i]; });
+    G.map.tiles.forEach(function (t, i) { if (d.map[i]) t.terr = d.map[i]; if (d.imps && d.imps[i]) t.imp = d.imps[i]; });
+    G.epoch = d.epoch || 0;
     G.cities = d.cities;
     G.cities.forEach(function (c) { if (c.ark) G.arkId = c.id; });
     G.units = d.units.map(function (u) { var m = makeUnit(u.type, u.q, u.r); m.hp = u.hp; m.maxHp = u.maxHp; return m; });

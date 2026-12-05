@@ -3,7 +3,7 @@ var BCOL = {
   gen: 0xffd24a, smelt: 0x9aa4b2, hydro: 0x62c07a, lab: 0x5a8fd8, emb: 0xb07ad0,
   wall: 0x8a94a4, barrack: 0xd05a4a, drill: 0xe08a3a, monum: 0xffcf6a, med: 0x5ad0c0
 };
-var BIRDS = [], ANIMALS = [], CLOUDS = [];
+var BIRDS = [], ANIMALS = [], CLOUDS = [], animalScan = 0;
 var selUnit = null, reachTiles = [], hlGroup = null;
 
 function windify(mat, amp, speed) {
@@ -154,6 +154,7 @@ function buildWorld() {
   buildFogMeshes(center);
   buildDecor(center);
   buildCities(center);
+  refreshImprovements();
   buildSkyLife(center);
   syncUnits();
   refreshCameraBase();
@@ -495,6 +496,78 @@ function buildCamp(g, c) {
   });
 }
 
+function makeImp(key) {
+  var g = new THREE.Group();
+  function bx(w, h, d, color, x, y, z, rz, rx, rough) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color: color, roughness: rough === undefined ? 0.85 : rough, flatShading: true }));
+    m.position.set(x, y, z);
+    if (rz) m.rotation.z = rz;
+    if (rx) m.rotation.x = rx;
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  }
+  if (key === 'lumber') {
+    bx(0.55, 0.42, 0.45, 0xa8794a, 0, 0.21, 0);
+    bx(0.66, 0.16, 0.56, 0x6b4a28, 0, 0.48, 0);
+    bx(0.5, 0.1, 0.4, 0xd8b878, 0.55, 0.06, 0.3);
+    bx(0.5, 0.1, 0.4, 0xc09a5c, 0.55, 0.17, 0.3);
+  } else if (key === 'mine') {
+    bx(0.62, 0.5, 0.5, 0x5a5a66, 0, 0.25, 0);
+    bx(0.34, 0.34, 0.1, 0x22222a, 0, 0.17, 0.26);
+    bx(0.46, 0.26, 0.34, 0x8a8a96, 0.55, 0.13, -0.2);
+    bx(0.1, 0.1, 0.34, 0xd8b878, 0.75, 0.3, -0.2);
+  } else if (key === 'well') {
+    bx(0.08, 0.75, 0.08, 0x4a4a54, -0.2, 0.37, -0.1, 0.12);
+    bx(0.08, 0.75, 0.08, 0x4a4a54, 0.2, 0.37, -0.1, -0.12);
+    bx(0.08, 0.75, 0.08, 0x4a4a54, 0, 0.37, 0.2, 0, 0.12);
+    bx(0.5, 0.1, 0.4, 0x6a6a76, 0, 0.74, 0);
+    bx(0.12, 0.12, 0.12, 0xff9a3a, 0, 0.86, 0, 0, 0, 0.4);
+  } else if (key === 'farm') {
+    bx(0.86, 0.06, 0.7, 0x6fbf3a, 0, 0.03, 0);
+    for (var i = -1; i <= 1; i++) bx(0.78, 0.08, 0.1, 0xd8b132, 0, 0.09, i * 0.2);
+  } else if (key === 'solar') {
+    bx(0.1, 0.3, 0.1, 0x55555f, 0, 0.15, 0);
+    var pan = bx(0.62, 0.04, 0.42, 0x2f6fd0, 0, 0.36, 0, 0, -0.5, 0.35);
+    var pan2 = bx(0.62, 0.04, 0.42, 0x3f7fe0, 0, 0.36, 0.34, 0, -0.5, 0.35);
+  }
+  return g;
+}
+
+function refreshImprovements() {
+  if (!impGroup) return;
+  clearGroup(impGroup);
+  impGroup = new THREE.Group();
+  scene.add(impGroup);
+  if (!G.worldCenter) return;
+  var center = G.worldCenter;
+  G.map.tiles.forEach(function (t) {
+    if (!t.imp) return;
+    var w = hexToWorld(t.q, t.r);
+    var g = makeImp(t.imp);
+    g.position.set(w.x - center.x, tileTopY(t), w.z - center.z);
+    g.rotation.y = 0.5;
+    impGroup.add(g);
+  });
+}
+
+function nearestAnimalAtScreen(x, y, rad) {
+  if (!G || !G.worldCenter) return null;
+  var center = G.worldCenter, best = null, bd = rad * rad;
+  for (var i = 0; i < ANIMALS.length; i++) {
+    var a = ANIMALS[i], ua = a.userData;
+    if (!a.visible) continue;
+    var t = G.map.map[hexKey(ua.q, ua.r)];
+    if (!t) continue;
+    var w = hexToWorld(ua.q, ua.r);
+    var p = project(new THREE.Vector3(w.x - center.x, tileTopY(t) + 0.5, w.z - center.z));
+    var dx = p.x - x, dy = p.y - y, d2 = dx * dx + dy * dy;
+    if (d2 < bd) { bd = d2; best = a; }
+  }
+  return best;
+}
+
 function buildArkMesh(g) {
   var hullMat = new THREE.MeshStandardMaterial({ color: 0xc2cee0, roughness: 0.35, metalness: 0.55, emissive: 0x1a2436, emissiveIntensity: 0.6 });
   var darkMat = new THREE.MeshStandardMaterial({ color: 0x2c3547, roughness: 0.8 });
@@ -742,15 +815,21 @@ function buildSkyLife(center) {
     b.userData = { wl: wl, wr: wr, r: rnd(4, 10), y: rnd(7, 11), a: rnd(0, 6.28), sp: rnd(0.12, 0.3) * (Math.random() < 0.5 ? -1 : 1) };
     lifeGroup.add(b); BIRDS.push(b);
   }
-  for (var k = 0; k < 3; k++) {
-    var cands = G.map.tiles.filter(function (t) { return (t.terr === 'plain' || t.terr === 'desert') && !t.city; });
+  for (var k = 0; k < 7; k++) {
+    var cands = G.map.tiles.filter(function (t) {
+      var d = hexDist(t, G.map.start);
+      return (t.terr === 'plain' || t.terr === 'desert' || t.terr === 'forest' || t.terr === 'hills') &&
+        !t.city && !t.imp && d >= 2 && d <= 7;
+    });
     if (!cands.length) break;
     var st = pick(cands);
-    var deer = makeDeer();
+    var horse = k % 2 === 0;
+    var an = horse ? makeHorse() : makeDeer();
     var w = hexToWorld(st.q, st.r);
-    deer.position.set(w.x - center.x, tileTopY(st) + 0.02, w.z - center.z);
-    deer.userData = { q: st.q, r: st.r, tx: w.x - center.x, tz: w.z - center.z, wait: rnd(0, 3), legPh: rnd(0, 6) };
-    lifeGroup.add(deer); ANIMALS.push(deer);
+    an.position.set(w.x - center.x, tileTopY(st) + 0.02, w.z - center.z);
+    an.scale.setScalar(horse ? 1.25 : 1.05);
+    an.userData = { q: st.q, r: st.r, tx: w.x - center.x, tz: w.z - center.z, wait: rnd(0.3, 2), legPh: rnd(0, 6), kind: horse ? 'horse' : 'deer', threat: null };
+    lifeGroup.add(an); ANIMALS.push(an);
   }
   var cloudMat = new THREE.MeshBasicMaterial({ map: makeRadialTex('rgba(255,255,255,0.55)', 'rgba(255,255,255,0)'), transparent: true, depthWrite: false, opacity: 0.9 });
   for (var c2 = 0; c2 < 3; c2++) {
@@ -780,6 +859,29 @@ function makeDeer() {
   return g;
 }
 
+function makeHorse() {
+  var g = new THREE.Group();
+  var mat = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.9, flatShading: true });
+  var dark = new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 1, flatShading: true });
+  var body = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.3, 0.26), mat);
+  body.position.y = 0.44; body.castShadow = true; g.add(body);
+  var neck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.4, 0.16), mat);
+  neck.position.set(0.28, 0.62, 0); neck.rotation.z = -0.28; g.add(neck);
+  var head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.15), mat);
+  head.position.set(0.45, 0.79, 0); g.add(head);
+  var mane = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.36, 0.07), dark);
+  mane.position.set(0.25, 0.68, 0); mane.rotation.z = -0.28; g.add(mane);
+  var tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.08), dark);
+  tail.position.set(-0.33, 0.44, 0); tail.rotation.z = 0.35; g.add(tail);
+  var legs = [];
+  [[-0.2, 0.09], [0.2, 0.09], [-0.2, -0.09], [0.2, -0.09]].forEach(function (p) {
+    var l = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), mat);
+    l.position.set(p[0], 0.17, p[1]); g.add(l); legs.push(l);
+  });
+  g.userData.legs = legs;
+  return g;
+}
+
 function makeRadialTex(inner, outer) {
   var c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -803,13 +905,26 @@ function tickWorld(dt) {
     var flap = Math.sin(clock * 9 + i) * 0.7;
     d.wl.rotation.z = flap; d.wr.rotation.z = -flap;
   }
+  animalScan -= dt;
+  var scan = animalScan <= 0;
+  if (scan) animalScan = 0.4;
   for (var k = 0; k < ANIMALS.length; k++) {
     var a = ANIMALS[k], ua = a.userData;
     a.visible = !!G.fog.explored[hexKey(ua.q, ua.r)];
+    if (scan) {
+      var all = (G.units || []).concat(G.raiders || []);
+      var nd = 99, near = null;
+      for (var q2 = 0; q2 < all.length; q2++) {
+        var d0 = hexDist(all[q2], ua);
+        if (d0 < nd) { nd = d0; near = all[q2]; }
+      }
+      ua.threat = nd <= 2 ? near : null;
+      if (ua.threat) ua.wait = 0;
+    }
     var dx = ua.tx - a.position.x, dz = ua.tz - a.position.z;
     var dist = Math.hypot(dx, dz);
     if (dist > 0.06) {
-      var sp = 0.55 * dt;
+      var sp = (ua.threat ? 2.4 : 1) * (ua.kind === 'horse' ? 1.15 : 0.7) * dt;
       a.position.x += dx / dist * Math.min(sp, dist);
       a.position.z += dz / dist * Math.min(sp, dist);
       a.rotation.y = Math.atan2(dx, dz);
@@ -818,9 +933,13 @@ function tickWorld(dt) {
     } else {
       ua.wait -= dt;
       if (ua.wait <= 0) {
-        ua.wait = rnd(1.5, 4);
+        ua.wait = ua.threat ? 0.15 : rnd(0.9, 2.8);
         var nbs = NB.map(function (d2) { return G.map.map[hexKey(ua.q + d2[0], ua.r + d2[1])]; })
           .filter(function (t) { return t && t.terr !== 'water' && t.terr !== 'mountain' && !t.city; });
+        if (ua.threat && nbs.length > 1) {
+          nbs.sort(function (p1, p2) { return hexDist(p2, ua.threat) - hexDist(p1, ua.threat); });
+          nbs = nbs.slice(0, 2);
+        }
         if (nbs.length) {
           var nt = pick(nbs);
           ua.q = nt.q; ua.r = nt.r;
@@ -1173,6 +1292,9 @@ function handleTap(x, y) {
       attack(selUnit, onTile); selectUnit(null); return;
     }
   }
+
+  var an = nearestAnimalAtScreen(x, y, 44);
+  if (an && selUnit && hexDist(selUnit, an.userData) <= 1) { huntAnimal(an); return; }
 
   var c = cityAt(t.q, t.r);
   if (c) {

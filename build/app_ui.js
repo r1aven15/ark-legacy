@@ -59,7 +59,8 @@ function updateHUD() {
     '<span class="chip">' + p.atm + '</span>' +
     '<span class="chip">' + p.grav + '</span>' +
     '<span class="chip">' + p.temp + '</span>' +
-    '<span class="chip gold">Ход ' + G.turn + '</span>';
+    '<span class="chip gold">Ход ' + G.turn + '</span>' +
+    '<span class="chip acc">⏫ ' + EPOCHS[epochIdx()].name + '</span>';
 }
 
 function updateUnitBar() {
@@ -72,9 +73,37 @@ function updateUnitBar() {
     '<div class="uinfo"><div class="uname">' + U.icon + ' ' + U.name + '</div>' +
     '<div class="ustat">❤ ' + Math.round(selUnit.hp) + '/' + selUnit.maxHp + ' · ⚔ ' + selUnit.atk + ' · 🛡 ' + selUnit.armor + ' · 👟 ' + selUnit.mp + '/' + selUnit.move + '</div>' +
     '<div class="hpbar"><i style="width:' + (k * 100) + '%;background:' + (k > 0.5 ? '#66e08a' : k > 0.25 ? '#ffd479' : '#ff7a6a') + '"></i></div></div>' +
-    (selUnit.type === 'colonist' ? '<button class="btn go" style="width:auto;margin:0;padding:9px 12px;font-size:12px" id="uFound">⛺ Основать</button>' : '');
+    (selUnit.type === 'colonist' ? '<button class="btn go" style="width:auto;margin:0;padding:9px 12px;font-size:12px" id="uFound">⛺ Основать</button>' : '') +
+    (selUnit.type === 'engineer' ? '<button class="btn go" style="width:auto;margin:0;padding:9px 12px;font-size:12px" id="uImp">🏗 Строить</button>' : '');
   var fb = $('uFound');
   if (fb) fb.onclick = function () { foundCity(selUnit); closeSheet(); };
+  var ib = $('uImp');
+  if (ib) ib.onclick = function () { openImprove(); };
+}
+
+function openImprove() {
+  var u = selUnit;
+  if (!u || u.type !== 'engineer') return;
+  var t = G.map.map[hexKey(u.q, u.r)];
+  var terr = BIOME[t.terr].name;
+  var html = sheetHead('🔧 Инженер · ' + terr);
+  html += '<div class="dsc" style="padding:4px 4px 10px">Стройка на гексе. Постройки дают ресурсы, пока гекс в радиусе города.</div>';
+  var any = false;
+  Object.keys(IMP).forEach(function (k) {
+    var I = IMP[k];
+    if (I.terr.indexOf(t.terr) < 0) return;
+    any = true;
+    var ok = canPay(I.cost) && !t.imp;
+    html += '<div class="card tap" data-imp="' + k + '" style="' + (ok ? '' : 'opacity:.45') + '">' +
+      '<div class="ttl">' + I.icon + ' ' + I.name + '</div>' +
+      '<div class="dsc">' + I.desc + ' каждый ход</div>' +
+      '<div class="cost' + (ok ? '' : ' bad') + '">' + costText(I.cost) + '</div></div>';
+  });
+  if (!any) html += '<div class="dsc" style="padding:12px">На этом гексе строить нечего. Попробуй лес, холмы, пустыню или равнину.</div>';
+  openSheet(html, 'improve');
+  $('sheet').querySelectorAll('[data-imp]').forEach(function (el) {
+    el.onclick = function () { playBuild(); buildImprovement(el.getAttribute('data-imp')); closeSheet(); };
+  });
 }
 
 /* ---------- шторка ---------- */
@@ -92,6 +121,15 @@ function closeSheet() {
 function sheetHead(title, extra) {
   return '<div class="shHead"><h2>' + title + '</h2>' + (extra || '') +
     '<button class="x" id="sheetClose">✕</button></div>';
+}
+
+function cityBiomes(c) {
+  var out = {};
+  var rad = c.ark ? 3 : (c.type === 'city' ? 2 : 1);
+  G.map.tiles.forEach(function (t) {
+    if (hexDist(t, c) <= rad) out[t.terr] = 1;
+  });
+  return out;
 }
 
 /* ---------- город ---------- */
@@ -127,13 +165,18 @@ function openCity(id) {
   var freeSlot = (c.slots || []).indexOf(null);
   if (freeSlot >= 0) {
     html += '<div class="sec">ПОСТРОИТЬ</div><div class="grid2">';
+    var near = cityBiomes(c);
     BUILD_KEYS.forEach(function (k) {
       var B = BUILD[k];
-      var ok = canPay(B.cost);
-      html += '<div class="card tap" data-build="' + k + '" style="' + (ok ? '' : 'opacity:.45') + '">' +
+      var biomeOk = !B.req || B.req.some(function (r) { return near[r]; });
+      var epOk = !B.ep || (G.epoch || 0) >= B.ep;
+      var ok = canPay(B.cost) && biomeOk && epOk;
+      var note = !epOk ? '<div class="cost bad">🔒 нужна эпоха «' + EPOCHS[B.ep].name + '»</div>'
+        : (!biomeOk ? '<div class="cost bad">🚫 нужен биом: ' + B.req.map(function (r) { return BIOME[r].name.toLowerCase(); }).join(' / ') + '</div>' : '');
+      html += '<div class="card' + (ok ? ' tap' : '') + '" data-build="' + k + '" style="' + (ok ? '' : 'opacity:.5') + '">' +
         '<div class="ttl">' + B.icon + ' ' + B.name + '</div>' +
         '<div class="dsc">' + B.desc + '</div>' +
-        '<div class="cost' + (ok ? '' : ' bad') + '">' + costText(B.cost) + '</div></div>';
+        (note || '<div class="cost' + (canPay(B.cost) ? '' : ' bad') + '">' + costText(B.cost) + '</div>') + '</div>';
     });
     html += '</div>';
   }

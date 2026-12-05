@@ -44,3 +44,11 @@ G, G.res.matter=500, totalYields(), myArk(), abandonCity(id), buildBeacon(), sho
 - Территория: refreshTerritory() — заливка гексов (opacity .22) + бортики-«заборы» (Box 0.42) только по внешнему краю; хэш по городам + числу explored.
 - Церемония: playFoundFx() — 2 кольца + 16 искр + pop города (easeOutBack) + flyTo + bigToast.
 - Тап: приоритет врага — nearestFoeAtScreen(46px) и unitAt() проверяются ДО cityAt(); исправлен баг «попадаю в свой город вместо врага».
+
+## v0.5 — глубина
+- Животные: makeHorse()+makeDeer(), 7 штук (4 коня/3 оленя) в радиусе 2..7 от старта, бегут от юнитов (ua.threat), охота тапом (+food/+matter), респавн через 3 хода (G.animalRespawn).
+- Камера: panBy() — 1:1 в осях камеры (правый/передний вектор), fling-инерция, дабл-тап = зум 3.0/1.5.
+- Биомы: BUILD[k].req (массив terr) + BUILD_KEYS расширены (farm/lumber/mine/drill/geoth), cityBiomes(c) для проверки.
+- Эпохи: EPOCHS[4], epochIdx() по числу своих не-ковчеговых городов (0/3/5/7), BUILD[k].ep — гейт, checkEpoch() в endTurn.
+- Инженер: IMP{...} постройки на гексе, buildImprovement(), openImprove(), рендер refreshImprovements()+makeImp(). Доход идёт в cityYields по t.imp.
+- Сохранение: imps[] и epoch в save/load.

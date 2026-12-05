@@ -55,11 +55,38 @@ var BUILD = {
   emb:     { name: 'Посольство',  icon: '🕊', cost: { matter: 36, energy: 18 }, y: { infl: 2 }, desc: '+2 влияния' },
   wall:    { name: 'Стена',       icon: '🛡', cost: { matter: 55 }, hp: 80, desc: '+80 прочности города' },
   barrack: { name: 'Казармы',     icon: '⚔️', cost: { matter: 45, energy: 18 }, army: 2, desc: '+2 лимита армии' },
-  drill:   { name: 'Буровая',     icon: '⛽', cost: { matter: 50, energy: 20 }, y: { fuel: 3 }, desc: '+3 топлива' },
+  drill:   { name: 'Буровая',     icon: '⛽', cost: { matter: 50, energy: 20 }, y: { fuel: 3 }, req: ['desert', 'ice'], ep: 2, desc: '+3 ⛽ · нужна пустыня или лёд' },
+  farm:    { name: 'Ферма',       icon: '🌾', cost: { matter: 30, energy: 10 }, y: { food: 5 }, req: ['plain'], ep: 1, desc: '+5 🌿 · нужна равнина' },
+  lumber:  { name: 'Лесопилка',   icon: '🪓', cost: { matter: 38 }, y: { matter: 5 }, req: ['forest'], ep: 1, desc: '+5 ⬢ · нужен лес' },
+  mine:    { name: 'Шахта',       icon: '⛏', cost: { matter: 55, energy: 12 }, y: { matter: 4, sci: 1 }, req: ['hills', 'mountain'], ep: 2, desc: '+4 ⬢ +1 🔬 · нужны холмы/горы' },
+  geoth:   { name: 'Геотермы',    icon: '♨️', cost: { matter: 60, energy: 25 }, y: { energy: 8 }, req: ['lava'], ep: 2, desc: '+8 ⚡ · нужна лава' },
   monum:   { name: 'Монумент',    icon: '🗿', cost: { matter: 60, energy: 32 }, legacy: 0.5, desc: '+50% наследия при уходе' },
   med:     { name: 'Медблок',     icon: '💠', cost: { matter: 36, energy: 26 }, growth: 0.3, desc: '+30% рост населения' }
 };
-var BUILD_KEYS = ['gen', 'smelt', 'hydro', 'lab', 'emb', 'wall', 'barrack', 'drill', 'monum', 'med'];
+var BUILD_KEYS = ['gen', 'smelt', 'hydro', 'farm', 'lumber', 'lab', 'emb', 'mine', 'drill', 'geoth', 'wall', 'barrack', 'monum', 'med'];
+
+var EPOCHS = [
+  { name: 'ВЫЖИВАНИЕ', hint: 'Любой ценой закрепиться' },
+  { name: 'ЭКСПАНСИЯ', hint: 'Фермы и лесопилки' },
+  { name: 'ИНДУСТРИЯ', hint: 'Шахты, буровые, геотермы' },
+  { name: 'СИМБИОЗ', hint: 'Монументы и медблоки' }
+];
+function epochIdx() {
+  if (!G || !G.cities) return 0;
+  var n = G.cities.filter(function (c) { return c.owner === 'me' && !c.ark; }).length;
+  if (n >= 7) return 3;
+  if (n >= 5) return 2;
+  if (n >= 3) return 1;
+  return 0;
+}
+
+var IMP = {
+  lumber: { name: 'Лесопилка', icon: '🪓', terr: ['forest'], cost: { matter: 24 }, y: { matter: 2 }, desc: '+2 ⬢' },
+  mine:   { name: 'Шахта',     icon: '⛏', terr: ['hills', 'mountain'], cost: { matter: 30 }, y: { matter: 2 }, desc: '+2 ⬢' },
+  well:   { name: 'Буровая',   icon: '🛢', terr: ['desert', 'ice'], cost: { matter: 30, energy: 12 }, y: { fuel: 2 }, desc: '+2 ⛽' },
+  farm:   { name: 'Ферма',     icon: '🌾', terr: ['plain'], cost: { matter: 20 }, y: { food: 2 }, desc: '+2 🌿' },
+  solar:  { name: 'Солнечная', icon: '☀️', terr: ['plain', 'desert'], cost: { matter: 26 }, y: { energy: 2 }, desc: '+2 ⚡' }
+};
 
 var UNITS = {
   colonist: { name: 'Колонист', icon: '👷', hp: 60, atk: 5, armor: 0, range: 1, move: 2, cost: { energy: 35, matter: 20 }, up: 1, build: true },
@@ -296,6 +323,7 @@ function render(now) {
   if (MAT.foam) MAT.foam.opacity = 0.18 + 0.12 * Math.sin(clock * 1.7);
   tickUnits(dt);
   tickWorld(dt);
+  tickFling(dt);
   updateFx(dt);
   updateCamTween(dt);
   updateCityPops(dt);
@@ -306,6 +334,26 @@ function render(now) {
 
 /* ---------- камера / тач ---------- */
 var drag = null, pointers = {}, pinchD = 0;
+var lastTap = { t: 0, x: 0, y: 0 }, fling = null;
+var _panM = new THREE.Matrix4(), _panR = new THREE.Vector3(), _panF = new THREE.Vector3();
+
+function panBy(dx, dy) {
+  if (!camera) return;
+  camera.updateMatrixWorld();
+  _panM.extractRotation(camera.matrixWorld);
+  _panR.setFromMatrixColumn(_panM, 0).setY(0).normalize();
+  _panF.setFromMatrixColumn(_panM, 2).setY(0).normalize();
+  var ppu = window.innerHeight / (2 * camBase / camZoom);
+  camTarget.x = clamp(camTarget.x + (-_panR.x * dx - _panF.x * dy) / ppu, -46, 46);
+  camTarget.z = clamp(camTarget.z + (-_panR.z * dx - _panF.z * dy) / ppu, -46, 46);
+}
+
+function tickFling(dt) {
+  if (drag || !fling) return;
+  panBy(fling.x * dt * 42, fling.y * dt * 42);
+  fling.x *= 0.90; fling.y *= 0.90;
+  if (Math.abs(fling.x) < 0.4 && Math.abs(fling.y) < 0.4) fling = null;
+}
 
 function setupControls() {
   var c = $('c');
@@ -323,31 +371,42 @@ function setupControls() {
       var ids = Object.keys(pointers);
       var a = pointers[ids[0]], b = pointers[ids[1]];
       var d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchD) camZoom = clamp(camZoom * (d / pinchD), 0.55, 3.2);
+      if (pinchD) camZoom = clamp(camZoom * (d / pinchD), 0.6, 4.2);
       pinchD = d; fitCamera();
       return;
     }
     if (drag) {
       var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
       drag.moved += Math.abs(dx) + Math.abs(dy);
-      var k = 0.055 / camZoom * (window.innerHeight / 700);
-      camTarget.x -= (dx * 0.7 + dy * 0.7) * k;
-      camTarget.z -= (dy * 0.7 - dx * 0.7) * k;
-      camTarget.x = clamp(camTarget.x, -46, 46);
-      camTarget.z = clamp(camTarget.z, -46, 46);
+      drag.vx = drag.vx * 0.6 + dx * 0.4;
+      drag.vy = drag.vy * 0.6 + dy * 0.4;
+      panBy(dx, dy);
     }
   });
   function up(e) {
     if (pointers[e.pointerId]) delete pointers[e.pointerId];
     if (Object.keys(pointers).length < 2) pinchD = 0;
-    if (drag && drag.moved < 12 && Date.now() - drag.t < 650) handleTap(e.clientX, e.clientY);
-    if (Object.keys(pointers).length === 0) drag = null;
+    if (drag && drag.moved < 12 && Date.now() - drag.t < 650) {
+      var now2 = Date.now();
+      if (lastTap.t && now2 - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
+        lastTap.t = 0;
+        camZoom = camZoom < 2.4 ? 3.0 : 1.5;
+        fitCamera();
+      } else {
+        lastTap.t = now2; lastTap.x = e.clientX; lastTap.y = e.clientY;
+        handleTap(e.clientX, e.clientY);
+      }
+    }
+    if (Object.keys(pointers).length === 0) {
+      if (drag && (Math.abs(drag.vx) > 3 || Math.abs(drag.vy) > 3)) fling = { x: drag.vx, y: drag.vy };
+      drag = null;
+    }
   }
   c.addEventListener('pointerup', up);
   c.addEventListener('pointercancel', up);
   c.addEventListener('wheel', function (e) {
     e.preventDefault();
-    camZoom = clamp(camZoom * (e.deltaY > 0 ? 0.92 : 1.08), 0.55, 3.2);
+    camZoom = clamp(camZoom * (e.deltaY > 0 ? 0.9 : 1.1), 0.6, 4.2);
     fitCamera();
   }, { passive: false });
   window.addEventListener('keydown', function (e) {
